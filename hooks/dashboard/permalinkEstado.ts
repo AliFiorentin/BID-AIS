@@ -25,6 +25,7 @@ const ABAS_VALIDAS = [
   "empresas",
   "educacao",
   "saude",
+  "residencias",
   "agricultura",
   "infra",
   "cotas",

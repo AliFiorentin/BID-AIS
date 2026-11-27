@@ -14,6 +14,7 @@ import {
   Waves,
   Info,
   ShieldCheck,
+  House,
 } from "lucide-react"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import {
@@ -30,6 +31,7 @@ import { DanoEvitadoPainel } from "@/components/DanoEvitadoPainel"
 import { EmpresasTab } from "@/components/tabs/EmpresasTab"
 import { EducacaoTab } from "@/components/tabs/EducacaoTab"
 import { SaudeTab } from "@/components/tabs/SaudeTab"
+import { ResidenciasTab } from "@/components/tabs/ResidenciasTab"
 import { AgriculturaTab } from "@/components/AgriculturaTab"
 import { InfraTab } from "@/components/tabs/InfraTab"
 import { CotasPanel } from "@/components/tabs/CotasPanel"
@@ -107,6 +109,8 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
     headerBottom,
     mostrarAvisoMancha,
     avisoDoCenario,
+    residencias,
+    nCotasAtingidas,
   } = dash
 
   // Ao entrar no cenário "Todas as cotas", abre a aba "Por cota" e exibe aviso de 10s no mapa; ao sair, volta ao Resumo.
@@ -274,6 +278,11 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
                     value: "saude",
                     label: "Saúde",
                     icon: <HeartPulse size={11} strokeWidth={2.5} />,
+                  },
+                  {
+                    value: "residencias",
+                    label: "Residências",
+                    icon: <House size={11} strokeWidth={2.5} />,
                   },
                   ...(camadas.includes("Agricultura") &&
                   (isVisaoGeral || AGRI_BOUNDS[municipio])
@@ -504,6 +513,17 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
                 setShowListaUBS,
                 showListaAmbulat,
                 setShowListaAmbulat,
+              }}
+            />
+
+            <ResidenciasTab
+              dash={{
+                residencias,
+                municipio,
+                cenario,
+                mostraImpacto,
+                cotasAtivo,
+                nCotasAtingidas,
               }}
             />
 

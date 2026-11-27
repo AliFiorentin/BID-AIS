@@ -20,6 +20,7 @@ import { useInfraData } from "@/hooks/dashboard/useInfraData";
 import { useDanoFisico } from "@/hooks/dashboard/useDanoFisico";
 import { useDashboardDerived } from "@/hooks/dashboard/useDashboardDerived";
 import { useMapInteraction } from "@/hooks/dashboard/useMapInteraction";
+import { useResidencias } from "@/hooks/dashboard/useResidencias";
 
 /**
  * Estado central do dashboard. Orquestra os hooks de `hooks/dashboard/`:
@@ -239,6 +240,7 @@ export function useDashboard() {
     : null;
   const possuiInfra = INFRAESTRUTURA_CONFIG[municipio] && INFRAESTRUTURA_CONFIG[municipio].length > 0;
   const mostraImpacto = isVisaoGeral || isCenarioAtivo;
+  const residencias = useResidencias(municipio, municipio === "Visão Geral RS");
   const temCamadaTabular = camadas.includes("Empresas") || camadas.includes("Educação") || camadas.includes("Saúde") || camadas.includes("Agricultura") || camadas.includes("Infraestrutura") || camadas.includes("População");
 
   const { interactiveLayerIds, handleMapClick } = useMapInteraction({
@@ -328,7 +330,8 @@ export function useDashboard() {
     danoFisicoEducacao: dano.danoFisicoEducacao,
     danoFisicoSaude: dano.danoFisicoSaude,
     manchaDuracaoClimada,
-    cotasAtivo, cotaRaster, cotaDetalhe, opacidadeCota, setOpacidadeCota,
+    cotasAtivo, cotaRaster, cotaDetalhe, opacidadeCota, setOpacidadeCota, nCotasAtingidas,
+    residencias,
     showListaEscolas, setShowListaEscolas,
     showListaHospitais, setShowListaHospitais,
     showListaUBS, setShowListaUBS,
