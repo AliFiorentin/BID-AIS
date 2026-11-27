@@ -24,6 +24,7 @@ export function DanosIndice({ ctx }: { ctx: DanosCtx }) {
       : visao === "cenario"
         ? [
             ["#resumo-cenarios", "1. Resumo dos Cenários"],
+            ["#residencias-danos", "1A. Residências (CEPAL)"],
             ["#detalhe-cenario", "2. Detalhe do Cenário"],
             ["#intervencoes-fisicos", "3. Intervenções e Dano Evitado (RG)"],
             ["#tabela-cenarios", "4. Tabela de Cenários"],

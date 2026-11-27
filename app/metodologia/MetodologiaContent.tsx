@@ -83,6 +83,7 @@ export function MetodologiaContent({ dadosClimada }: { dadosClimada: ClimadaData
                   ["#agricultura",    "4. Agricultura"],
                   ["#educacao",       "5. Educação"],
                   ["#saude",          "6. Saúde"],
+                  ["#residencias",    "6A. Residências"],
                   ["#infraestrutura", "7. Infraestrutura"],
                   ["#edificacoes",    "8. Edificações"],
                   ["#danos",          "9. Perdas Operacionais (DaLA)"],
@@ -682,6 +683,58 @@ export function MetodologiaContent({ dadosClimada }: { dadosClimada: ClimadaData
             ["DataSUS: Produção Hospitalar SIH/SUS", "https://datasus.saude.gov.br/acesso-a-informacao/producao-hospitalar-sih-sus"],
             ["DataSUS: Produção Ambulatorial SIA/SUS", "https://datasus.saude.gov.br/acesso-a-informacao/producao-ambulatorial-sia-sus"],
           ]} />
+        </Section>
+
+        {/* ══════════════════════════════════════════════════════════════════════
+            6A. RESIDÊNCIAS
+        ══════════════════════════════════════════════════════════════════════ */}
+        <Section id="residencias" num="6A" title="Residências: Domicílios Atingidos e Dano (CEPAL)">
+          <p>
+            Os domicílios vêm do Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE) do
+            Censo 2022, filtrado para a espécie <strong>domicílio particular</strong>. Apartamentos
+            são identificados pelo tipo de edificação; os demais contam como casas e outros. O
+            cadastro inclui domicílios vagos e de uso ocasional. Um domicílio é atingido quando a sua
+            coordenada está dentro do polígono do cenário.
+          </p>
+          <p className="mt-3">
+            O dano usa o valor médio por moradia afetada da avaliação da CEPAL para a enchente de
+            2024, em estrutura e bens domésticos (valores correntes de 2024):
+          </p>
+          <MathBlock exprs={[
+            { tex: "\\text{dano} = n_{\\text{atingidos}} \\times \\dfrac{\\text{dano CEPAL do município}}{\\text{moradias afetadas (CEPAL)}}" },
+          ]} />
+          <DataTable rows={[
+            ["Município", "Moradias afetadas", "Estrutura (R$ mil)", "Bens (R$ mil)", "R$ por moradia"],
+            ["Porto Alegre", "69.610", "911.217", "267.509", "16.933"],
+            ["Eldorado do Sul", "13.395", "231.356", "78.833", "23.157"],
+            ["Lajeado", "5.911", "70.114", "28.979", "16.764"],
+            ["Rio Grande", "36.340", "434.778", "178.248", "16.869"],
+          ]} />
+          <p className="mt-3">
+            Só o <strong>Cenário ADA</strong> é tratado como <strong>referência</strong>, comparável à
+            CEPAL. Simulações, intervenções e cotas são <strong>extrapolação</strong>: aplicam a
+            intensidade média de 2024 a outra mancha e, em cotas baixas, tendem a superestimar. O
+            dano residencial não é somado aos danos físicos nem às perdas operacionais.
+          </p>
+          <DataTable rows={[
+            ["Cenário ADA", "Domicílios no polígono", "Moradias na CEPAL", "Diferença", "Dano calculado", "Dano CEPAL"],
+            ["Eldorado do Sul", "13.396", "13.395", "0,0%", "R$ 310,2 mi", "R$ 310,2 mi"],
+            ["Porto Alegre", "69.474", "69.610", "−0,2%", "R$ 1.176,4 mi", "R$ 1.178,7 mi"],
+            ["Rio Grande", "36.066", "36.340", "−0,8%", "R$ 608,4 mi", "R$ 613,0 mi"],
+            ["Lajeado", "6.280", "5.911", "+6,2%", "R$ 105,3 mi", "R$ 99,1 mi"],
+          ]} />
+          <p className="mt-3">
+            No mapa, os domicílios são agregados em células de cerca de 100 m apenas para desenho;
+            contagens e danos saem das coordenadas exatas. Nas cotas, cada domicílio é cruzado com a
+            imagem do mapa de cotas, uma aproximação do método de 5 m usado nos demais setores.
+          </p>
+          <SectionSources links={[
+            ["IBGE: CNEFE, Censo Demográfico 2022", "https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/"],
+          ]} />
+          <p className="text-[11px] text-[#2f6a83]">
+            Dano: CEPAL (2024), Avaliação dos efeitos e impactos das inundações no Rio Grande do
+            Sul, Quadros 28 e 31.
+          </p>
         </Section>
 
         {/* ══════════════════════════════════════════════════════════════════════
@@ -1488,6 +1541,29 @@ export function MetodologiaContent({ dadosClimada }: { dadosClimada: ClimadaData
           </ul>
 
           <GroupTitle id="lim-metodologia">B. Por metodologia</GroupTitle>
+
+          <SubTitle nested>Residências (CEPAL · Seção 6A)</SubTitle>
+          <ul className="ml-1 list-inside list-disc space-y-1.5 text-sm text-slate-700">
+            <li>
+              <strong>Valor médio por moradia:</strong> não considera profundidade nem andar;
+              apartamentos de andares altos contam como atingidos. Domicílios vagos e de uso
+              ocasional entram na contagem.
+            </li>
+            <li>
+              <strong>Porto Alegre por cota:</strong> a série supõe o sistema de proteção operante;
+              na cota 6,00 m são 10.882 domicílios, contra 69.474 no Cenário ADA.
+            </li>
+            <li>
+              <strong>Grade de cotas:</strong> cerca de 22% dos domicílios de Eldorado do Sul e 34%
+              dos de Rio Grande estão fora dela e não entram na contagem por cota. O cruzamento usa a
+              imagem do mapa, uma aproximação do método de 5 m.
+            </li>
+            <li>
+              <strong>Rio Grande:</strong> o Quadro 28 da CEPAL informa 66.554 moradias no total; o
+              CNEFE tem 102.802 (nos outros três municípios os totais são idênticos). O cálculo usa
+              apenas as moradias afetadas e os danos.
+            </li>
+          </ul>
 
           <SubTitle nested>Perdas Operacionais (DaLA · Seção 9)</SubTitle>
           <ul className="ml-1 list-inside list-disc space-y-1.5 text-sm text-slate-700">

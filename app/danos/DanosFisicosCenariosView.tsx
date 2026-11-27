@@ -8,6 +8,7 @@ import { Section, SubTitle, DataTable, Note } from "./ui"
 import { fmtBRL, fmtN, MUN_COLORS, MUN_CARD_COLORS } from "./helpers"
 import { CENARIO_FISICO_LABELS } from "./ctx"
 import { IntervencoesFisicos } from "./IntervencoesFisicos"
+import { ResidenciasSecao } from "./ResidenciasSecao"
 
 export function DanosFisicosCenariosView({ ctx }: { ctx: DanosCtx }) {
   const {
@@ -119,6 +120,9 @@ export function DanosFisicosCenariosView({ ctx }: { ctx: DanosCtx }) {
           })}
         </div>
       </Section>
+
+      {/* ═══ 1A. RESIDÊNCIAS (não entra nos totais físicos acima) ═══ */}
+      <ResidenciasSecao municipio={munClimadaAtivo} />
 
       {/* ═══ 2. DETALHE DO CENÁRIO ATIVO ═══ */}
       <Section
