@@ -30,7 +30,10 @@ export interface ResidenciasResumo {
   }
 }
 
-/** Célula: [i, j, domicílios, apartamentos, atingidos por cenário, atingidos acumulados por cota] */
+/**
+ * Célula: [i, j, domicílios, apartamentos, atingidos por cenário, atingidos acumulados
+ * por cota, domicílios fora da grade de cotas]
+ */
 export type CelulaResidencias = [
   number,
   number,
@@ -38,6 +41,7 @@ export type CelulaResidencias = [
   number,
   number[],
   number[],
+  number,
 ]
 
 export interface ResidenciasGrade {
@@ -60,9 +64,12 @@ export const GRADE_ATINGIDOS: [number, string][] = [
   [50, "#8f1d18"],
 ]
 export const GRADE_SEM_ATINGIDO = "#aeaca3"
+/** Por cota: célula sem atingido mas com domicílio fora da grade (não é "seco"). */
+export const GRADE_SEM_DADO = "#e8c35a"
 
 /**
- * Quadrados da grade com `n` (domicílios), `a` (apartamentos) e `v` (atingidos).
+ * Quadrados da grade com `n` (domicílios), `a` (apartamentos), `v` (atingidos) e
+ * `sd` (por cota, sem atingido e com domicílio sem dado de cota).
  * `k` numérico usa a cota (0 = nenhuma); senão `chave` escolhe o cenário;
  * sem cenário (ou cenário desconhecido) `v` é null.
  */
@@ -74,7 +81,7 @@ export function gradeParaGeoJSON(
   const cen = chave === null ? -1 : g.cenarios.indexOf(chave)
   return {
     type: "FeatureCollection",
-    features: g.celulas.map(([i, j, n, a, porCenario, porCota]) => {
+    features: g.celulas.map(([i, j, n, a, porCenario, porCota, fora]) => {
       const o = i * g.dlon
       const s = j * g.dlat
       const l = o + g.dlon
@@ -101,7 +108,7 @@ export function gradeParaGeoJSON(
             ],
           ],
         },
-        properties: { n, a, v },
+        properties: { n, a, v, sd: k !== null && v === 0 && fora > 0 },
       }
     }),
   }

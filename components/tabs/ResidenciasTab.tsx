@@ -6,6 +6,7 @@ import { calcPct, compactoBr, inteiroBr } from "@/lib/geo-utils"
 import {
   GRADE_ATINGIDOS,
   GRADE_SEM_ATINGIDO,
+  GRADE_SEM_DADO,
   GRADE_TOTAL,
   resultadoDoCenario,
   somarResultados,
@@ -46,7 +47,13 @@ function Chip({ cor, rotulo }: { cor: string; rotulo: string }) {
 }
 
 /** Legenda da grade do mapa: cor por domicílios na célula (1, 10, 50 ou mais). */
-function LegendaGrade({ impacto }: { impacto: boolean }) {
+function LegendaGrade({
+  impacto,
+  semDado,
+}: {
+  impacto: boolean
+  semDado: boolean
+}) {
   const paradas = impacto ? GRADE_ATINGIDOS : GRADE_TOTAL
   return (
     <div className="rounded-lg border border-[#b3cdd8] bg-white/80 px-3 py-2 text-[11px] text-slate-600">
@@ -64,6 +71,7 @@ function LegendaGrade({ impacto }: { impacto: boolean }) {
             rotulo={i === paradas.length - 1 ? `${n} ou mais` : String(n)}
           />
         ))}
+        {semDado && <Chip cor={GRADE_SEM_DADO} rotulo="sem dado de cota" />}
       </div>
     </div>
   )
@@ -213,7 +221,7 @@ export function ResidenciasTab({ dash }: Props) {
           </Nota>
         )}
         {camadas.includes("Residências") && !isVisaoGeral && (
-          <LegendaGrade impacto={mostraImpacto} />
+          <LegendaGrade impacto={mostraImpacto} semDado={semDado > 0} />
         )}
         <Nota>
           O valor por moradia é a média de 2024 do município: não considera

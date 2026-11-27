@@ -4,6 +4,7 @@ import { scenarioSlug, slugify } from "@/lib/geo-utils"
 import {
   GRADE_ATINGIDOS,
   GRADE_SEM_ATINGIDO,
+  GRADE_SEM_DADO,
   GRADE_TOTAL,
   gradeParaGeoJSON,
   type ResidenciasGrade,
@@ -17,9 +18,11 @@ const rampa = (campo: string, paradas: [number, string][]) => [
   ...paradas.flat(),
 ]
 
-// v = null: sem cenário (cor pelo total); v = 0: nenhum atingido; v > 0: atingidos.
+// sd: por cota, sem dado; v = null: sem cenário (cor pelo total); v = 0: nenhum atingido.
 const COR_CELULA = [
   "case",
+  ["==", ["get", "sd"], true],
+  GRADE_SEM_DADO,
   ["==", ["get", "v"], null],
   rampa("n", GRADE_TOTAL),
   ["==", ["get", "v"], 0],
@@ -72,9 +75,7 @@ export function ResidenciasLayer({ dash }: { dash: DashboardState }) {
   const grade = carregada && carregada.slug === slug ? carregada.grade : null
   const k = cotasAtivo && mostraImpacto ? nCotasAtingidas : null
   const chave =
-    !cotasAtivo && mostraImpacto
-      ? scenarioSlug(renderMunicipio, cenario)
-      : null
+    !cotasAtivo && mostraImpacto ? scenarioSlug(renderMunicipio, cenario) : null
 
   const dados = useMemo(
     () =>
