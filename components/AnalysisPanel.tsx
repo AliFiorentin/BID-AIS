@@ -524,6 +524,7 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
                 mostraImpacto,
                 cotasAtivo,
                 nCotasAtingidas,
+                camadas,
               }}
             />
 

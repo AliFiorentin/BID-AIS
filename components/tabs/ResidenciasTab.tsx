@@ -4,6 +4,9 @@ import { KPICard } from "@/components/KPICard"
 import { PIORES_CENARIOS } from "@/lib/constants"
 import { calcPct, compactoBr, inteiroBr } from "@/lib/geo-utils"
 import {
+  GRADE_ATINGIDOS,
+  GRADE_SEM_ATINGIDO,
+  GRADE_TOTAL,
   resultadoDoCenario,
   somarResultados,
   type ResultadoResidencias,
@@ -19,6 +22,7 @@ interface Props {
     | "mostraImpacto"
     | "cotasAtivo"
     | "nCotasAtingidas"
+    | "camadas"
   >
 }
 
@@ -32,8 +36,42 @@ function Nota({ children }: { children: React.ReactNode }) {
   )
 }
 
+function Chip({ cor, rotulo }: { cor: string; rotulo: string }) {
+  return (
+    <span className="flex items-center gap-1">
+      <i className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: cor }} />
+      {rotulo}
+    </span>
+  )
+}
+
+/** Legenda da grade do mapa: cor por domicílios na célula (1, 10, 50 ou mais). */
+function LegendaGrade({ impacto }: { impacto: boolean }) {
+  const paradas = impacto ? GRADE_ATINGIDOS : GRADE_TOTAL
+  return (
+    <div className="rounded-lg border border-[#b3cdd8] bg-white/80 px-3 py-2 text-[11px] text-slate-600">
+      <p className="mb-1 font-bold text-[#055071]">
+        {impacto
+          ? "Mapa: domicílios atingidos por célula de 100 m"
+          : "Mapa: domicílios por célula de 100 m"}
+      </p>
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        {impacto && <Chip cor={GRADE_SEM_ATINGIDO} rotulo="nenhum" />}
+        {paradas.map(([n, cor], i) => (
+          <Chip
+            key={n}
+            cor={cor}
+            rotulo={i === paradas.length - 1 ? `${n} ou mais` : String(n)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function ResidenciasTab({ dash }: Props) {
   const {
+    camadas,
     residencias,
     municipio,
     cenario,
@@ -173,6 +211,9 @@ export function ResidenciasTab({ dash }: Props) {
             {inteiroBr(semDado)} domicílios estão fora da grade de cotas e não
             entram na contagem.
           </Nota>
+        )}
+        {camadas.includes("Residências") && !isVisaoGeral && (
+          <LegendaGrade impacto={mostraImpacto} />
         )}
         <Nota>
           O valor por moradia é a média de 2024 do município: não considera

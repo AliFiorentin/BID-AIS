@@ -16,6 +16,7 @@ const CAMADAS_VALIDAS = [
   "Empresas",
   "Educação",
   "Saúde",
+  "Residências",
   "Agricultura",
   "Infraestrutura",
   "População",

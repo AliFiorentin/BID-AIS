@@ -1,3 +1,4 @@
+import type { FeatureCollection } from "geojson"
 import { scenarioSlug } from "@/lib/geo-utils"
 
 // Camada de Residências: arquivos gerados por pipeline/etapas/12_residencias.py
@@ -26,6 +27,83 @@ export interface ResidenciasResumo {
     /** por_cota[i] acumula até a cota i */
     por_cota: ResultadoResidencias[]
     sem_dado: number
+  }
+}
+
+/** Célula: [i, j, domicílios, apartamentos, atingidos por cenário, atingidos acumulados por cota] */
+export type CelulaResidencias = [
+  number,
+  number,
+  number,
+  number,
+  number[],
+  number[],
+]
+
+export interface ResidenciasGrade {
+  /** tamanho da célula em graus (~100 m); canto sudoeste = (i * dlon, j * dlat) */
+  dlon: number
+  dlat: number
+  cenarios: string[]
+  cotas: number[]
+  celulas: CelulaResidencias[]
+}
+
+/** Rampas da grade no mapa (e na legenda da aba): [domicílios na célula, cor]. */
+export const GRADE_TOTAL: [number, string][] = [
+  [1, "#d9d4f0"],
+  [50, "#4a3aa7"],
+]
+export const GRADE_ATINGIDOS: [number, string][] = [
+  [1, "#f4b4ae"],
+  [10, "#e34948"],
+  [50, "#8f1d18"],
+]
+export const GRADE_SEM_ATINGIDO = "#aeaca3"
+
+/**
+ * Quadrados da grade com `n` (domicílios), `a` (apartamentos) e `v` (atingidos).
+ * `k` numérico usa a cota (0 = nenhuma); senão `chave` escolhe o cenário;
+ * sem cenário (ou cenário desconhecido) `v` é null.
+ */
+export function gradeParaGeoJSON(
+  g: ResidenciasGrade,
+  escolha: { chave: string | null; k: number | null }
+): FeatureCollection {
+  const { chave, k } = escolha
+  const cen = chave === null ? -1 : g.cenarios.indexOf(chave)
+  return {
+    type: "FeatureCollection",
+    features: g.celulas.map(([i, j, n, a, porCenario, porCota]) => {
+      const o = i * g.dlon
+      const s = j * g.dlat
+      const l = o + g.dlon
+      const t = s + g.dlat
+      const v =
+        k !== null
+          ? k === 0
+            ? 0
+            : (porCota[k - 1] ?? 0)
+          : cen >= 0
+            ? porCenario[cen]
+            : null
+      return {
+        type: "Feature",
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [o, s],
+              [l, s],
+              [l, t],
+              [o, t],
+              [o, s],
+            ],
+          ],
+        },
+        properties: { n, a, v },
+      }
+    }),
   }
 }
 

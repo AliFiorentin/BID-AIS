@@ -241,7 +241,7 @@ export function useDashboard() {
   const possuiInfra = INFRAESTRUTURA_CONFIG[municipio] && INFRAESTRUTURA_CONFIG[municipio].length > 0;
   const mostraImpacto = isVisaoGeral || isCenarioAtivo;
   const residencias = useResidencias(municipio, municipio === "Visão Geral RS");
-  const temCamadaTabular = camadas.includes("Empresas") || camadas.includes("Educação") || camadas.includes("Saúde") || camadas.includes("Agricultura") || camadas.includes("Infraestrutura") || camadas.includes("População");
+  const temCamadaTabular = camadas.includes("Empresas") || camadas.includes("Educação") || camadas.includes("Saúde") || camadas.includes("Agricultura") || camadas.includes("Infraestrutura") || camadas.includes("População") || camadas.includes("Residências");
 
   const { interactiveLayerIds, handleMapClick } = useMapInteraction({
     mapRef, camadas, infraAtivas, isVisaoGeral, isCenarioAtivo,

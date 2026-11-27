@@ -10,6 +10,7 @@ import {
   Wrench,
   Sprout,
   Users,
+  House,
   TrendingDown,
   Waves,
   BookOpen,
@@ -120,6 +121,15 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
       label: "Educação",
       icon: <GraduationCap size={11} strokeWidth={2.5} />,
     },
+    ...(isVisaoGeral
+      ? []
+      : [
+          {
+            id: "Residências",
+            label: "Residências",
+            icon: <House size={11} strokeWidth={2.5} />,
+          },
+        ]),
     ...(isVisaoGeral || AGRI_BOUNDS[municipio]
       ? [
           {

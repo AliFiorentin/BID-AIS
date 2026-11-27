@@ -8,6 +8,7 @@ import { MapControls } from "@/components/map/MapControls"
 import { PopulacaoLayer, MapAnchors } from "@/components/map/BaseLayers"
 import { ManchaCotaLayers } from "@/components/map/ManchaCotaLayers"
 import { AgriculturaLayer } from "@/components/map/AgriculturaLayer"
+import { ResidenciasLayer } from "@/components/map/ResidenciasLayer"
 import { InfraLayers } from "@/components/map/InfraLayers"
 import { HeatmapLayers } from "@/components/map/HeatmapLayers"
 import { PontosLayers } from "@/components/map/PontosLayers"
@@ -100,6 +101,7 @@ export function DashboardMap({ dash }: Props) {
         <PopulacaoLayer dash={dash} />
         <ManchaCotaLayers dash={dash} />
         <AgriculturaLayer dash={dash} />
+        <ResidenciasLayer dash={dash} />
         <InfraLayers dash={dash} />
         <HeatmapLayers dash={dash} />
         <PontosLayers dash={dash} mostraDanoFisico={mostraDanoFisico} />
