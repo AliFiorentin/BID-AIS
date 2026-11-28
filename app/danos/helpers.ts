@@ -80,7 +80,9 @@ export function fmtCompacto(v: number): string {
     return `${(v / 1e9).toFixed(2).replace(".", ",")} bi`
   if (v >= 1e6 || Number((v / 1e3).toFixed(0)) >= 1000)
     return `${(v / 1e6).toFixed(1).replace(".", ",")} mi`
-  if (v >= 1e3) return `${(v / 1e3).toFixed(0)} mil`
+  // abaixo de 10 mil, uma casa quando necessária (2.455 e 1.650 não viram "2 mil")
+  if (v >= 1e3)
+    return `${(v < 1e4 ? Math.round(v / 100) / 10 : Math.round(v / 1e3)).toLocaleString("pt-BR")} mil`
   return v.toFixed(0)
 }
 

@@ -1,5 +1,29 @@
 import type { Feature, FeatureCollection } from "geojson"
-import { STAFF_COLS } from "./constants"
+import { COTAS_CENARIO, STAFF_COLS } from "./constants"
+
+export type TipoDanos = "perdas" | "fisicos"
+
+// Link do Painel para uma página de danos: a do município escolhido ou, na Visão
+// Geral, a visão geral daquele tipo (/perdas ou /danos).
+export const paginaDanos = (base: string, municipio: string) =>
+  municipio === "Visão Geral RS"
+    ? base === "/perdas-operacionais"
+      ? "/perdas"
+      : "/danos"
+    : `${base}?mun=${encodeURIComponent(municipio)}`
+
+// Página detalhada de um município. "Todas as cotas" abre a visão por cota; os demais
+// abrem "por cenário", que mostra todos de uma vez (por isso o link leva só o município).
+export const linkDetalhe = (
+  tipo: TipoDanos,
+  municipio: string,
+  cenario: string
+) => {
+  const perdas = tipo === "perdas"
+  const q = new URLSearchParams({ mun: municipio })
+  if (cenario === COTAS_CENARIO) q.set(perdas ? "visaoPerdas" : "visao", "cota")
+  return `${perdas ? "/perdas-operacionais" : "/danos-fisicos"}?${q}`
+}
 
 // ── Slugs ────────────────────────────────────────────────────────────────────
 export const slugify = (str: string) =>

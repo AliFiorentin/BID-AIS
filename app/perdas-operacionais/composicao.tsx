@@ -44,8 +44,8 @@ export function CompositionBar({ v }: { v: ComposicaoPerdas }) {
 }
 
 /**
- * Legenda da barra de composição: quatro colunas, cada uma com ponto e nome, o valor em destaque e a parcela do total,
- * alinhadas à esquerda sob a barra (em duas colunas em telas estreitas).
+ * Legenda da barra de composição: duas colunas, cada item com ponto e nome, o valor em destaque e a parcela do total,
+ * alinhados à esquerda sob a barra (cabe nos cartões lado a lado).
  */
 export function LegendaComposicao({
   itens,
@@ -57,7 +57,7 @@ export function LegendaComposicao({
   fmt: (v: number) => string
 }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
       {itens.map(({ rotulo, valor, cor }) => (
         <div key={rotulo} className="min-w-0">
           <dt className="flex items-center gap-1.5 text-[11px] text-slate-600">

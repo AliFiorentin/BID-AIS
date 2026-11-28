@@ -2,7 +2,6 @@
 
 import { DIAS_OPCOES, RP_ANOS } from "./helpers"
 import type { DanosCtx } from "./ctx"
-import { CENARIO_FISICO_LABELS } from "./ctx"
 
 const PRIMARY = "#055071"
 
@@ -23,10 +22,6 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
     setRp,
     setVisao,
     visao,
-    // Novos campos Danos Físicos (Cenários):
-    cenarioFisicoAtivo,
-    cenariosFisicosDisponiveis,
-    setCenarioFisico,
     // Novos campos Perdas Operacionais (Cotas):
     visaoPerdas,
     setVisaoPerdas,
@@ -83,68 +78,66 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
 
             <div className="hidden w-px self-stretch bg-slate-200 sm:block" />
 
-            {/* Quando visão por cota em Perdas: Seletor de município e cota */}
+            {/* Município: as duas visões mostram só o escolhido */}
+            <div className="flex items-center gap-1.5">
+              <span
+                className="text-[11px] font-black tracking-wider uppercase"
+                style={{ color: PRIMARY }}
+              >
+                Município
+              </span>
+              {munsPerdas.map((m) => (
+                <button
+                  key={m}
+                  onClick={() => setMunPerdas(m)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-black transition-all duration-150 ${
+                    munPerdasAtivo === m
+                      ? "border-[#055071] bg-[#055071] text-white shadow-sm"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-[#055071] hover:text-[#055071]"
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+
             {visaoPerdas === "cota" && (
-              <>
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="text-[11px] font-black tracking-wider uppercase"
-                    style={{ color: PRIMARY }}
-                  >
-                    Município
-                  </span>
-                  {munsPerdas.map((m) => (
+              <div className="hidden w-px self-stretch bg-slate-200 sm:block" />
+            )}
+
+            {visaoPerdas === "cota" && cotasPerdasDisponiveis.length > 0 && (
+              <div className="flex max-w-[340px] items-center gap-1.5 overflow-x-auto">
+                <span
+                  className="shrink-0 text-[11px] font-black tracking-wider uppercase"
+                  style={{ color: PRIMARY }}
+                >
+                  Cota
+                </span>
+                <div className="flex items-center gap-1">
+                  {cotasPerdasDisponiveis.map((c) => (
                     <button
-                      key={m}
-                      onClick={() => setMunPerdas(m)}
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-black transition-all duration-150 ${
-                        munPerdasAtivo === m
+                      key={c}
+                      onClick={() => setCotaPerdas(c)}
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-all duration-150 ${
+                        cotaPerdasAtiva === c
                           ? "border-[#055071] bg-[#055071] text-white shadow-sm"
                           : "border-slate-200 bg-white text-slate-600 hover:border-[#055071] hover:text-[#055071]"
                       }`}
                     >
-                      {m}
+                      {c.replace(".", ",")}m
                     </button>
                   ))}
+                  <span className="ml-1 shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                    Fonte:{" "}
+                    <strong className="text-[#055071]">
+                      {munPerdasAtivo === "Rio Grande" ? "CIEX" : "IPH"}
+                    </strong>
+                  </span>
                 </div>
-
-                <div className="hidden w-px self-stretch bg-slate-200 sm:block" />
-
-                {cotasPerdasDisponiveis.length > 0 && (
-                  <div className="flex max-w-[340px] items-center gap-1.5 overflow-x-auto">
-                    <span
-                      className="shrink-0 text-[11px] font-black tracking-wider uppercase"
-                      style={{ color: PRIMARY }}
-                    >
-                      Cota
-                    </span>
-                    <div className="flex items-center gap-1">
-                      {cotasPerdasDisponiveis.map((c) => (
-                        <button
-                          key={c}
-                          onClick={() => setCotaPerdas(c)}
-                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-all duration-150 ${
-                            cotaPerdasAtiva === c
-                              ? "border-[#055071] bg-[#055071] text-white shadow-sm"
-                              : "border-slate-200 bg-white text-slate-600 hover:border-[#055071] hover:text-[#055071]"
-                          }`}
-                        >
-                          {c.replace(".", ",")}m
-                        </button>
-                      ))}
-                      <span className="ml-1 shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-500">
-                        Fonte:{" "}
-                        <strong className="text-[#055071]">
-                          {munPerdasAtivo === "Rio Grande" ? "CIEX" : "IPH"}
-                        </strong>
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="hidden w-px self-stretch bg-slate-200 sm:block" />
-              </>
+              </div>
             )}
+
+            <div className="hidden w-px self-stretch bg-slate-200 sm:block" />
 
             {/* Duração da interrupção (dias efetivos) */}
             <div className="flex items-center gap-2">
@@ -204,10 +197,7 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
                 {munsClimada.map((m) => (
                   <button
                     key={m}
-                    onClick={() => {
-                      setMunClimada(m)
-                      setCenarioFisico("cenario_ada")
-                    }}
+                    onClick={() => setMunClimada(m)}
                     className={`rounded-full border px-3 py-1 text-[11px] font-black transition-all duration-150 ${
                       munClimadaAtivo === m
                         ? "border-[#055071] bg-[#055071] text-white shadow-sm"
@@ -245,34 +235,12 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
               ))}
             </div>
 
-            <div className="hidden w-px self-stretch bg-slate-200 sm:block" />
+            {visao !== "cenario" && (
+              <div className="hidden w-px self-stretch bg-slate-200 sm:block" />
+            )}
 
-            {/* Sub-seletor baseado na visão ativa */}
-            {visao === "cenario" ? (
-              cenariosFisicosDisponiveis.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className="text-[11px] font-black tracking-wider uppercase"
-                    style={{ color: PRIMARY }}
-                  >
-                    Cenário
-                  </span>
-                  {cenariosFisicosDisponiveis.map((c) => (
-                    <button
-                      key={c}
-                      onClick={() => setCenarioFisico(c)}
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition-all duration-150 ${
-                        cenarioFisicoAtivo === c
-                          ? "border-[#055071] bg-[#055071] text-white shadow-sm"
-                          : "border-slate-200 bg-white text-slate-600 hover:border-[#055071] hover:text-[#055071]"
-                      }`}
-                    >
-                      {CENARIO_FISICO_LABELS[c] ?? c}
-                    </button>
-                  ))}
-                </div>
-              )
-            ) : visao === "cota" ? (
+            {/* Sub-seletor da visão ativa; "por cenário" mostra todos, sem escolha */}
+            {visao === "cenario" ? null : visao === "cota" ? (
               <>
                 <div className="flex items-center gap-2">
                   <span
@@ -339,10 +307,7 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
 
         {/* Badge indicando simulação quando ativo */}
         {((aba === "dala" && visaoPerdas === "cota") ||
-          (aba === "climada" &&
-            (visao === "cota" ||
-              visao === "rp" ||
-              cenarioFisicoAtivo !== "cenario_ada"))) && (
+          (aba === "climada" && (visao === "cota" || visao === "rp"))) && (
           <div
             className="ml-auto hidden items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 shadow-xs lg:flex"
             title="Cenário ou cota computacional modelado numericamente"

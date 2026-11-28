@@ -7,7 +7,9 @@ import {
   HeartPulse,
   Sprout,
   Coins,
+  House,
 } from "lucide-react"
+import { useResidencias } from "@/hooks/dashboard/useResidencias"
 import { FitHeight } from "@/components/FitHeight"
 import { ResumoPerdasDanos } from "@/components/ResumoPerdasDanos"
 import type { CotaRaster } from "@/hooks/useCotaRaster"
@@ -49,6 +51,7 @@ export function CotasPanel({
   mostraImpacto = true,
 }: Props) {
   const { cota, meta } = raster
+  const { resumos } = useResidencias(municipio, false)
   if (!detalhe || !meta || cota === null) {
     return (
       <div className="py-6 text-center text-[11px] text-slate-500">
@@ -89,7 +92,8 @@ export function CotasPanel({
     cor: string,
     linhas: [string, string][],
     valor: number,
-    colunas = 2
+    colunas = 2,
+    valorTexto?: string
   ) => (
     <div
       className="hover-lift flex min-w-0 flex-col justify-center rounded-xl border bg-white/75 px-3 py-2 shadow-xs backdrop-blur-md"
@@ -110,7 +114,7 @@ export function CotasPanel({
           {titulo}
         </div>
         <div className="text-xs font-black whitespace-nowrap text-slate-800 tabular-nums">
-          {fmtBRL(valor)}
+          {valorTexto ?? fmtBRL(valor)}
         </div>
       </div>
       <div
@@ -341,6 +345,26 @@ export function CotasPanel({
                   </div>
                 )
               })()}
+            {(() => {
+              const resumo = resumos[0]
+              if (!resumo) return null
+              const k = resumo.cotas.valores.filter(
+                (c) => c <= cota + 1e-6
+              ).length
+              const r = k > 0 ? resumo.cotas.por_cota[k - 1] : null
+              return card(
+                "Residências",
+                <House size={12} strokeWidth={2.5} />,
+                "#4a3aa7",
+                [
+                  ["Casas e outros", fmtN(r?.casas_outros ?? 0)],
+                  ["Apartamentos", fmtN(r?.apartamentos ?? 0)],
+                ],
+                0,
+                2,
+                `${fmtN(r?.domicilios ?? 0)}/${fmtN(resumo.total.domicilios)}`
+              )
+            })()}
             <div className="flex flex-col gap-0.5 border-t border-slate-200/60 px-0.5 pt-1 text-[11px] leading-tight text-slate-500">
               <div className="flex items-start gap-1">
                 <Coins size={9} className="mt-px shrink-0 text-slate-400" />

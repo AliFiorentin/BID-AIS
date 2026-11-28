@@ -10,8 +10,21 @@ import {
   fmtPct,
   STAFF_LABEL,
   ETAPA_LABEL,
+  fmtCompacto,
 } from "./helpers"
+import {
+  GraficoDoisEixos,
+  GraficoLinhas,
+  type SerieGrafico,
+} from "./GraficosDanos"
 import { Section, DataTable, Note } from "./ui"
+
+// Mesmo matiz das culturas no mapa, escurecido para ler em linha sobre branco.
+const COR_CULTURA: Record<string, string> = {
+  Soja: "#B8860B",
+  Arroz: "#1E7FC0",
+  "Outras Lavouras Temporárias": "#4E8A2A",
+}
 
 export function DetalhePorCategoria({
   det,
@@ -66,6 +79,66 @@ export function DetalhePorCategoria({
   const sub = (t: string) => (
     <h3 className="mt-5 mb-2 text-base font-bold text-[#055071]">{t}</h3>
   )
+  // Gráfico de % (usado na agricultura, que não tem valor em R$).
+  const linha = (titulo: string, series: SerieGrafico[]) => (
+    <GraficoLinhas titulo={titulo} categorias={cotas} series={series} />
+  )
+  const emPct = (parte: number, todo: number) =>
+    todo ? (parte / todo) * 100 : 0
+  // Um gráfico por camada: unidades atingidas (esquerda) e valor exposto (direita).
+  const atingidoEValor = (
+    st: "empresas" | "saude" | "educacao",
+    titulo: string,
+    unidade: string
+  ) => {
+    const totalN = det.totais[st].n
+    const totalV = exposicaoCota?.[st]?.exposicao_total_brl ?? 0
+    return (
+      <GraficoDoisEixos
+        titulo={titulo}
+        categorias={cotas}
+        esquerda={{
+          titulo: `${unidade} atingidas`,
+          fmtDica: fmtN,
+          fmt: fmtCompacto,
+          inteiros: true,
+        }}
+        direita={{
+          titulo: "Valor exposto (R$)",
+          fmtDica: fmtBRL,
+          fmt: fmtCompacto,
+          inteiros: true,
+        }}
+        linhas={[
+          {
+            nome: `${unidade} atingidas`,
+            cor: "#1E7FC0",
+            valores: cotas.map((k) => det.por_cota[k][st].n),
+            detalhes: cotas.map(
+              (k) =>
+                `${fmtPct(det.por_cota[k][st].n, totalN)} de ${fmtN(totalN)}`
+            ),
+          },
+        ]}
+        barras={[
+          {
+            nome: "Valor exposto",
+            cor: "#eb6834",
+            valores: cotas.map((k) => det.por_cota[k][st].valor_exposto_brl),
+            detalhes: totalV
+              ? cotas.map(
+                  (k) =>
+                    `${fmtPct(det.por_cota[k][st].valor_exposto_brl, totalV)} do patrimônio`
+                )
+              : undefined,
+          },
+        ]}
+      />
+    )
+  }
+  const culturas = Object.keys(det.area_agricola_total_ha)
+  const areaCultura = (k: string, cultura: string) =>
+    det.por_cota[k].agricultura?.culturas[cultura] ?? 0
   const cotaCell = (k: string) => (
     <span key="c" className={destaque(k)}>
       {k}
@@ -94,6 +167,11 @@ export function DetalhePorCategoria({
             patrimonio("empresas", c.empresas.valor_exposto_brl),
           ],
         ])}
+        {atingidoEValor(
+          "empresas",
+          "Empresas atingidas e valor exposto por cota",
+          "Empresas"
+        )}
         {sub(`Por setor (CNAE) · cota ${cota} m`)}
         <DataTable
           rows={[
@@ -165,6 +243,11 @@ export function DetalhePorCategoria({
             patrimonio("saude", c.saude.valor_exposto_brl),
           ],
         ])}
+        {atingidoEValor(
+          "saude",
+          "Unidades de saúde atingidas e valor exposto por cota",
+          "Unidades"
+        )}
         {sub(`Profissionais por categoria · cota ${cota} m`)}
         <DataTable
           rows={[
@@ -238,6 +321,11 @@ export function DetalhePorCategoria({
             patrimonio("educacao", c.educacao.valor_exposto_brl),
           ],
         ])}
+        {atingidoEValor(
+          "educacao",
+          "Escolas atingidas e valor exposto por cota",
+          "Escolas"
+        )}
         {sub(`Matrículas por etapa · cota ${cota} m`)}
         <DataTable
           rows={[
@@ -319,6 +407,20 @@ export function DetalhePorCategoria({
                 ),
               ],
             ])}
+            {linha(
+              "Área agrícola atingida por cota (% da área de cada cultura)",
+              culturas.map((cl) => ({
+                nome: cl,
+                cor: COR_CULTURA[cl] ?? "#4E8A2A",
+                valores: cotas.map((k) =>
+                  emPct(areaCultura(k, cl), det.area_agricola_total_ha[cl])
+                ),
+                detalhes: cotas.map(
+                  (k) =>
+                    `${fmtHa(areaCultura(k, cl))} de ${fmtHa(det.area_agricola_total_ha[cl])}`
+                ),
+              }))
+            )}
             {sub(`Por cultura · cota ${cota} m`)}
             <DataTable
               rows={[

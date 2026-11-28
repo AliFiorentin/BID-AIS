@@ -31,6 +31,16 @@ export const METRIC_METADATA: Record<string, MetricMetadata> = {
     observacao:
       "A massa salarial formal é multiplicada pelo inverso do labor share setorial para reconstruir o Valor Adicionado Bruto (VAB) interrompido durante a enchente.",
   },
+  residencias: {
+    titulo: "Domicílios Atingidos",
+    metodologia:
+      "Cadastro Nacional de Endereços para Fins Estatísticos (CNEFE)",
+    formula:
+      "Atingidos = domicílios particulares com coordenada dentro da mancha do cenário",
+    fonte: "CNEFE, Censo Demográfico 2022 (IBGE)",
+    observacao:
+      "Inclui domicílios vagos e de uso ocasional; apartamentos de andares altos contam como atingidos.",
+  },
   massa_salarial: {
     titulo: "Massa Salarial dos Estabelecimentos",
     metodologia: "Cadastro da Relação Anual de Informações Sociais",

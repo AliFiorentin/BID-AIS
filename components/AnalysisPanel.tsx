@@ -481,6 +481,9 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
                 allMunInfraStats,
                 areaData,
                 areaCotaKm2,
+                residencias,
+                cotasAtivo,
+                nCotasAtingidas,
               }}
             />
 

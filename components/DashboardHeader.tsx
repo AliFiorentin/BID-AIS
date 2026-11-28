@@ -202,20 +202,20 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
       {/* Perdas Operacionais / Danos Físicos / Metodologia — empurram o resto para a direita (mr-auto) */}
       <div className="grid shrink-0 grid-cols-2 gap-0.5 max-[1999px]:flex max-[1999px]:flex-row max-[1999px]:gap-1 min-[1260px]:mr-auto">
         <Link
-          href="/perdas-operacionais"
+          href="/perdas"
           className={NAV_LINK_CLASS}
           style={NAV_LINK_STYLE}
-          title="Ver perdas operacionais (DaLA)"
+          title="Ver visão geral de perdas operacionais"
         >
           <TrendingDown size={11} strokeWidth={2.5} />
           <span className="min-[2000px]:hidden">Perdas</span>
           <span className="max-[1999px]:hidden">Perdas Operacionais</span>
         </Link>
         <Link
-          href="/danos-fisicos"
+          href="/danos"
           className={NAV_LINK_CLASS}
           style={NAV_LINK_STYLE}
-          title="Ver danos físicos (exposição e CLIMADA)"
+          title="Ver visão geral de danos físicos"
         >
           <Waves size={11} strokeWidth={2.5} />
           <span className="min-[2000px]:hidden">Danos</span>

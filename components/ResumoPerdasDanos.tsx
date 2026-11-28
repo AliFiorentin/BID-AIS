@@ -11,9 +11,16 @@ import {
   PANEL_CARD_BG,
   C,
 } from "@/lib/constants"
-import { compactoBr, findCenarioData, slugify } from "@/lib/geo-utils"
+import {
+  compactoBr,
+  findCenarioData,
+  paginaDanos,
+  slugify,
+} from "@/lib/geo-utils"
 import { scaleTo } from "@/app/danos/helpers"
 import { MetricInfoPopover } from "@/components/MetricInfoPopover"
+import { useResidencias } from "@/hooks/dashboard/useResidencias"
+import { resultadoAtivo } from "@/lib/residencias"
 import type { DanosData, ExposicaoMun, CenarioDanos } from "@/app/danos/types"
 import type { DetalheCotaValores } from "@/lib/cotas-types"
 
@@ -51,6 +58,7 @@ function Cartao({
   extraHeader,
   seletor,
   faixaSensibilidade,
+  separado,
 }: {
   titulo: string
   icone: React.ReactNode
@@ -62,6 +70,8 @@ function Cartao({
   extraHeader?: React.ReactNode
   seletor?: React.ReactNode
   faixaSensibilidade?: string
+  /** Linha que não entra no número principal do cartão. */
+  separado?: { rotulo: string; valor: string; nota: string }
 }) {
   return (
     <Link
@@ -117,6 +127,19 @@ function Cartao({
               </div>
             ))}
           </dl>
+          {separado && (
+            <div className="mt-1 border-t border-dashed border-slate-300 pt-1">
+              <div className="flex items-baseline justify-between gap-1.5 text-[11px] whitespace-nowrap tabular-nums">
+                <span className="text-slate-500">{separado.rotulo}</span>
+                <span className="font-bold text-slate-700">
+                  {separado.valor}
+                </span>
+              </div>
+              <div className="text-[10px] leading-snug text-slate-500">
+                {separado.nota}
+              </div>
+            </div>
+          )}
         </div>
         {faixaSensibilidade && (
           <div className="mt-1.5 flex items-center justify-between border-t border-slate-200/60 pt-1 text-[11px] font-medium text-slate-500">
@@ -153,6 +176,7 @@ export function ResumoPerdasDanos({
   const munsRequeridos = isVisaoGeral ? MUNICIPIOS : [municipio]
   const faltamExp = munsRequeridos.filter((m) => !(m in exposicaoMap))
   const carregando = !danosOp || !fisicosCenarios || faltamExp.length > 0
+  const { resumos } = useResidencias(municipio, isVisaoGeral)
 
   useEffect(() => {
     let ativo = true
@@ -346,6 +370,26 @@ export function ResumoPerdasDanos({
   if (cotaValores === undefined && isVisaoGeral && isCotas)
     rotuloExp = "Exposição (picos)"
 
+  // Dano residencial (CEPAL): mostrado à parte, nunca somado a expTotal, porque
+  // é dano estimado e o total é valor de reposição exposto. Sem cenário, "—".
+  const porCota = cotaValores !== undefined || (isCotas && !isVisaoGeral)
+  const cotasMun = resumos[0]?.cotas
+  const kResidencias =
+    cotaValores === undefined
+      ? (cotasMun?.por_cota.length ?? 0) // "Todas as cotas": o pico
+      : (cotasMun?.valores.filter((c) => c <= (cotaAtual ?? -Infinity) + 1e-6)
+          .length ?? 0)
+  const residencias =
+    porCota || mostraImpacto
+      ? resultadoAtivo(resumos, {
+          isVisaoGeral,
+          cenario:
+            cenario !== "(nenhum)" ? cenario : PIORES_CENARIOS[municipio],
+          mostraImpacto: true,
+          cota: { ativo: porCota, k: kResidencias },
+        }).resultado
+      : null
+
   return (
     <div className="flex flex-col gap-1">
       <div className="grid grid-cols-2 gap-2">
@@ -370,7 +414,7 @@ export function ResumoPerdasDanos({
               },
             ]}
             ajuda="DaLA: produção e serviços interrompidos. Clique para abrir Perdas Operacionais."
-            href="/perdas-operacionais"
+            href={paginaDanos("/perdas-operacionais", municipio)}
             extraHeader={
               <MetricInfoPopover
                 metricKey="perdas_operacionais"
@@ -389,8 +433,16 @@ export function ResumoPerdasDanos({
             { rotulo: "Educação", valor: expTotal > 0 ? fmtBRL(expEdu) : "—" },
             { rotulo: "Saúde", valor: expTotal > 0 ? fmtBRL(expSau) : "—" },
           ]}
-          ajuda="Valor de reposição exposto (CLIMADA / por cota). Clique para abrir Danos Físicos."
-          href="/danos-fisicos"
+          ajuda="Valor de reposição exposto (CLIMADA / por cota). Residências: dano estimado pela CEPAL, fora do total. Clique para abrir Danos Físicos."
+          separado={{
+            rotulo: "Residências",
+            valor: residencias ? fmtBRL(residencias.dano_brl) : "—",
+            nota:
+              residencias?.tipo === "extrapolacao"
+                ? "CEPAL, extrapolação · fora do total"
+                : "Dano CEPAL · fora do total",
+          }}
+          href={paginaDanos("/danos-fisicos", municipio)}
           extraHeader={
             <MetricInfoPopover
               metricKey="danos_fisicos"

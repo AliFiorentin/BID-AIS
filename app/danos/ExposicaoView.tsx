@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { CotaMapa } from "@/components/CotaMapa"
+import { useResidencias } from "@/hooks/dashboard/useResidencias"
 import type { CotasData, ExposicaoSetor, ExposicaoMun } from "./types"
 import {
   SETOR_LABEL,
@@ -9,11 +10,13 @@ import {
   fmtBRL,
   fmtN,
   fmtPct,
+  fmtCompacto,
   MAPA_SLUG,
 } from "./helpers"
 import { KpiRow, Section, DataTable, Note } from "./ui"
 import { DetalhePorCategoria } from "./DetalhePorCategoria"
-import { GraficoBarrasEmpilhadas, GraficoLinhas } from "./GraficosDanos"
+import { ResidenciasCota } from "./ResidenciasCota"
+import { GraficoDoisEixos } from "./GraficosDanos"
 
 export function ExposicaoView({
   expo,
@@ -26,6 +29,15 @@ export function ExposicaoView({
   cota: string
   setAba?: (a: "dala" | "climada") => void
 }) {
+  const { resumos, carregando } = useResidencias(mun, false)
+  const residencias = resumos[0]
+  // domicílios e dano CEPAL numa cota; undefined = sem dado (nunca zero)
+  const resNaCota = (c: string) => {
+    const alvo = parseFloat(c).toFixed(2)
+    const i =
+      residencias?.cotas.valores.findIndex((v) => v.toFixed(2) === alvo) ?? -1
+    return i >= 0 ? residencias?.cotas.por_cota[i] : undefined
+  }
   const setores = ["empresas", "educacao", "saude"]
   // Rio Grande: rasters são máscaras molhado/seco (sem profundidade): nada de "prof. média" nem de amostragem em ~5 m.
   const semProf = !!expo.premissas?.sem_profundidade
@@ -102,11 +114,8 @@ export function ExposicaoView({
             Perdas Operacionais (DaLA)
           </Link>
           , que medem outra coisa: a produção e os serviços interrompidos
-          durante e após o evento
-          {mun !== "Porto Alegre" &&
-            "; também não se compara ao dano físico de Porto Alegre"}
-          . As limitações detalhadas por cenário, metodologia e município estão
-          na{" "}
+          durante e após o evento. As limitações detalhadas por cenário,
+          metodologia e município estão na{" "}
           <Link
             href="/metodologia#limitacoes"
             className="font-bold underline underline-offset-2"
@@ -329,10 +338,13 @@ export function ExposicaoView({
               "Unid. saúde atingidas",
               "Valor exposto atingido",
               "% da exposição total",
+              "Domicílios atingidos",
+              "Dano residencial (CEPAL)",
             ],
             ...cotasLista.map((c) => {
               const r = expo.por_cota[c]
               const v = soma(r, "valor_exposto_atingido_brl")
+              const res = resNaCota(c)
               return [
                 <span
                   key="c"
@@ -347,54 +359,86 @@ export function ExposicaoView({
                 `${r.saude.n_atingidos}/${r.saude.n_total} (${fmtPct(r.saude.n_atingidos, r.saude.n_total)})`,
                 fmtBRL(v),
                 fmtPct(v, soma(r, "exposicao_total_brl")),
+                res && residencias
+                  ? `${fmtN(res.domicilios)}/${fmtN(residencias.total.domicilios)} (${fmtPct(res.domicilios, residencias.total.domicilios)})`
+                  : "—",
+                res ? fmtBRL(res.dano_brl) : "—",
               ]
             }),
           ]}
         />
-        <GraficoBarrasEmpilhadas
-          titulo="Valor exposto atingido por cota do rio (R$)"
+        <p className="mb-4 text-[11px] text-slate-600">
+          O valor exposto atingido soma empresas, educação e saúde. O dano
+          residencial é a estimativa média da CEPAL (extrapolação por cota) e
+          não entra nessa soma.
+        </p>
+        <GraficoDoisEixos
+          titulo="Atingidos e valor exposto por cota do rio"
           categorias={cotasLista}
-          series={[
-            {
-              nome: "Empresas",
-              cor: SETOR_COLORS.empresas,
-              valores: cotasLista.map(
-                (c) => expo.por_cota[c].empresas.valor_exposto_atingido_brl
-              ),
-            },
-            {
-              nome: "Educação",
-              cor: SETOR_COLORS.educacao,
-              valores: cotasLista.map(
-                (c) => expo.por_cota[c].educacao.valor_exposto_atingido_brl
-              ),
-            },
-            {
-              nome: "Saúde",
-              cor: SETOR_COLORS.saude,
-              valores: cotasLista.map(
-                (c) => expo.por_cota[c].saude.valor_exposto_atingido_brl
-              ),
-            },
-          ]}
-        />
-        <GraficoLinhas
-          titulo="Parcela dos ativos atingidos por cota (% do total de cada setor)"
-          categorias={cotasLista}
-          series={(
+          esquerda={{
+            titulo: "Atingidos (% do total)",
+            fmtDica: (v) => `${v.toFixed(1).replace(".", ",")}%`,
+            fmt: (v) =>
+              `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`,
+          }}
+          direita={{
+            titulo: "Valor exposto (R$)",
+            fmtDica: fmtBRL,
+            fmt: fmtCompacto,
+            inteiros: true,
+          }}
+          barras={(
             [
-              ["Empresas", SETOR_COLORS.empresas, "empresas"],
-              ["Escolas", SETOR_COLORS.educacao, "educacao"],
-              ["Unidades de saúde", SETOR_COLORS.saude, "saude"],
+              ["Empresas", "empresas"],
+              ["Educação", "educacao"],
+              ["Saúde", "saude"],
             ] as const
-          ).map(([nome, cor, st]) => ({
-            nome,
-            cor,
-            valores: cotasLista.map((c) => {
-              const r = expo.por_cota[c][st]
-              return r.n_total ? (r.n_atingidos / r.n_total) * 100 : 0
-            }),
+          ).map(([nome, st]) => ({
+            nome: `${nome} (R$)`,
+            cor: SETOR_COLORS[st],
+            valores: cotasLista.map(
+              (c) => expo.por_cota[c][st].valor_exposto_atingido_brl
+            ),
           }))}
+          linhas={[
+            ...(
+              [
+                ["Empresas", "empresas"],
+                ["Escolas", "educacao"],
+                ["Unidades de saúde", "saude"],
+              ] as const
+            ).map(([nome, st]) => ({
+              nome,
+              cor: SETOR_COLORS[st],
+              valores: cotasLista.map((c) => {
+                const r = expo.por_cota[c][st]
+                return r.n_total ? (r.n_atingidos / r.n_total) * 100 : 0
+              }),
+              detalhes: cotasLista.map((c) => {
+                const r = expo.por_cota[c][st]
+                return `${fmtN(r.n_atingidos)} de ${fmtN(r.n_total)}`
+              }),
+            })),
+            // só com todas as cotas cobertas: um buraco viraria "0%"
+            ...(residencias && cotasLista.every((c) => resNaCota(c))
+              ? [
+                  {
+                    nome: "Domicílios",
+                    cor: "#4a3aa7",
+                    valores: cotasLista.map(
+                      (c) =>
+                        ((resNaCota(c)?.domicilios ?? 0) /
+                          (residencias.total.domicilios || 1)) *
+                        100
+                    ),
+                    detalhes: cotasLista.map(
+                      (c) =>
+                        `${fmtN(resNaCota(c)?.domicilios ?? 0)} de ${fmtN(residencias.total.domicilios)}`
+                    ),
+                  },
+                ]
+              : []),
+          ]}
         />
       </Section>
 
@@ -408,7 +452,15 @@ export function ExposicaoView({
         />
       )}
 
-      <Section id="c-mapa" num={expo.detalhe ? "8" : "4"} title="Mapa por cota">
+      <ResidenciasCota
+        municipio={mun}
+        cota={cotaAtiva}
+        num={expo.detalhe ? "8" : "4"}
+        resumo={residencias}
+        carregando={carregando}
+      />
+
+      <Section id="c-mapa" num={expo.detalhe ? "9" : "5"} title="Mapa por cota">
         <p>
           A água avança sozinha em loop (pause ou arraste a cota para
           controlar). A frente de avanço, em azul-claro, mostra o que está

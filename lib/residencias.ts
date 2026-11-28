@@ -1,4 +1,5 @@
 import type { FeatureCollection } from "geojson"
+import { PIORES_CENARIOS } from "@/lib/constants"
 import { scenarioSlug } from "@/lib/geo-utils"
 
 // Camada de Residências: arquivos gerados por pipeline/etapas/12_residencias.py
@@ -133,6 +134,42 @@ export function resultadoDoCenario(
   if (cota.ativo)
     return cota.k === 0 ? SEM_AGUA : (d.cotas.por_cota[cota.k - 1] ?? null)
   return d.cenarios[scenarioSlug(d.municipio, cenario)] ?? null
+}
+
+/**
+ * Total de domicílios e resultado do que o painel mostra agora: o cenário (ou a
+ * cota) do município, ou a soma do Cenário ADA dos 4 na Visão Geral. `resultado`
+ * é null sem cenário ou quando falta o dado de algum município.
+ */
+export function resultadoAtivo(
+  resumos: ResidenciasResumo[],
+  escolha: {
+    isVisaoGeral: boolean
+    cenario: string
+    mostraImpacto: boolean
+    cota: { ativo: boolean; k: number }
+  }
+) {
+  const total = resumos.reduce(
+    (a, r) => ({
+      domicilios: a.domicilios + r.total.domicilios,
+      casas_outros: a.casas_outros + r.total.casas_outros,
+      apartamentos: a.apartamentos + r.total.apartamentos,
+    }),
+    { domicilios: 0, casas_outros: 0, apartamentos: 0 }
+  )
+  if (!escolha.mostraImpacto) return { total, resultado: null }
+  const porMunicipio = resumos.map((r) =>
+    resultadoDoCenario(
+      r,
+      escolha.isVisaoGeral ? PIORES_CENARIOS[r.municipio] : escolha.cenario,
+      escolha.isVisaoGeral ? { ativo: false, k: 0 } : escolha.cota
+    )
+  )
+  const resultado = porMunicipio.every((r) => r !== null)
+    ? somarResultados(porMunicipio as ResultadoResidencias[])
+    : null
+  return { total, resultado }
 }
 
 export function somarResultados(

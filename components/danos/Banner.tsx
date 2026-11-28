@@ -4,25 +4,28 @@ import { HeaderLogos } from "@/components/HeaderLogos"
 
 export type PaginaDanos = "perdas" | "fisicos"
 
+// As pílulas levam à visão geral de cada tipo; de lá se escolhe município e cenário.
 const PAGINAS: { id: PaginaDanos; href: string; rotulo: string }[] = [
-  { id: "perdas", href: "/perdas-operacionais", rotulo: "Perdas Operacionais" },
-  { id: "fisicos", href: "/danos-fisicos", rotulo: "Danos Físicos" },
+  { id: "perdas", href: "/perdas", rotulo: "Perdas Operacionais" },
+  { id: "fisicos", href: "/danos", rotulo: "Danos Físicos" },
 ]
 
 /**
- * Banner de título das páginas Perdas Operacionais e Danos Físicos.
- * Alterna entre as duas páginas via links em pílula; mantém "← Dashboard" e "Metodologia →" e logos do BID.
+ * Banner de título das páginas Perdas Operacionais e Danos Físicos (visão geral e município).
+ * Alterna entre os dois tipos via pílulas; nas páginas de município há a volta à visão geral.
  */
 export function Banner({
   ativa,
   titulo,
   subtitulo,
   nota,
+  visaoGeral = false,
 }: {
   ativa: PaginaDanos
   titulo: string
   subtitulo: string
   nota?: string
+  visaoGeral?: boolean
 }) {
   const Icone = ativa === "perdas" ? TrendingDown : Waves
   const linkNav =
@@ -35,6 +38,14 @@ export function Banner({
             <Link href="/" className={linkNav}>
               ← Dashboard
             </Link>
+            {!visaoGeral && (
+              <Link
+                href={PAGINAS.find((p) => p.id === ativa)!.href}
+                className={linkNav}
+              >
+                ← Visão Geral
+              </Link>
+            )}
             <Link href="/metodologia" className={linkNav}>
               Metodologia →
             </Link>

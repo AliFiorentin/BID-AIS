@@ -12,7 +12,8 @@ import {
   pct,
   scaleTo,
 } from "./helpers"
-import { CompositionBar, TotaisBarChart, SensibChart } from "./charts"
+import { CompositionBar } from "./charts"
+import { BarrasHorizontais } from "./BarrasHorizontais"
 import { LegendaComposicao } from "../perdas-operacionais/composicao"
 import { DiasBadge, Section, SubTitle, DataTable, Note } from "./ui"
 import { IntervencoesPerdas } from "./IntervencoesPerdas"
@@ -20,21 +21,33 @@ import type { DanosCtx } from "./ctx"
 
 export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
   const {
-    CENARIOS_VISAO_GERAL,
+    cenariosPerdas,
     dados,
     dadosClimada,
     dadosEscalados,
     dias,
-    maxTotalDala,
-    pioresCenarios,
-    todosCenarios,
+    munPerdasAtivo: municipio,
   } = ctx
+  // Todos os cenários do município, sem seleção; municípios são comparados em /perdas.
+  const cenarios = cenariosPerdas.map((cen) => ({
+    cen,
+    v: dadosEscalados[municipio][cen],
+    original: dados[municipio][cen],
+  }))
+  const cor = MUN_COLORS[municipio] ?? "#055071"
+  // escala comum aos gráficos de sensibilidade: os cenários ficam comparáveis
+  const maiorTotal = Math.max(
+    ...cenarios.flatMap(({ original }) =>
+      DIAS_OPCOES.map((d) => scaleTo(original, d).total)
+    ),
+    0
+  )
   return (
     <>
       {/* ══════════════════════════════════════════════════════════════════════
             SEÇÃO 1 — RESUMO GERAL
         ══════════════════════════════════════════════════════════════════════ */}
-      <Section id="resumo" num="1" title="Resumo Geral">
+      <Section id="resumo" num="1" title={`Resumo: ${municipio}`}>
         <DiasBadge dias={dias} />
         <Note type="warning">
           <strong>Perdas operacionais não são exposição física.</strong> Medem a
@@ -52,55 +65,53 @@ export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
 
         {/* KPI cards */}
         <div className="my-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {pioresCenarios.map(({ mun, cenNome, cenVal }) => (
+          {cenarios.map(({ cen, v }) => (
             <div
-              key={mun}
+              key={cen}
               className="hover-lift overflow-hidden rounded-2xl border border-[#b3cdd8]/70 bg-white shadow-xs"
             >
               <div
                 className="px-5 py-3.5"
                 style={{
-                  backgroundColor: MUN_CARD_COLORS[mun] ?? "#055071",
+                  backgroundColor: MUN_CARD_COLORS[municipio] ?? "#055071",
                 }}
               >
                 <p className="mb-0.5 text-[11px] font-black tracking-wider text-white/95 uppercase">
-                  {mun}
+                  {cenarioLabel(cen)}
                 </p>
                 <p className="text-2xl leading-none font-black text-white">
-                  {fmtBRL(cenVal.total)}
+                  {fmtBRL(v.total)}
                 </p>
                 <p className="mt-1 font-mono text-[11px] text-white/90">
-                  {cenarioLabel(cenNome)} · {dias} dias ef.
+                  {municipio} · {dias} dias ef.
                 </p>
               </div>
               <div className="px-5 pt-3.5 pb-1">
-                <CompositionBar v={cenVal} />
+                <CompositionBar v={v} />
               </div>
               <div className="px-5 pt-3 pb-4">
                 <LegendaComposicao
-                  total={cenVal.total}
+                  total={v.total}
                   fmt={fmtBRL}
                   itens={[
                     {
                       rotulo: "Empresas (VAB)",
-                      valor: cenVal.empresas_vab,
+                      valor: v.empresas_vab,
                       cor: COMP_COLORS.empresas,
                     },
                     {
                       rotulo: "Educação",
-                      valor:
-                        cenVal.educacao_perdas +
-                        cenVal.educacao_custo_adicional,
+                      valor: v.educacao_perdas + v.educacao_custo_adicional,
                       cor: COMP_COLORS.educacao,
                     },
                     {
                       rotulo: "Saúde (SUS)",
-                      valor: cenVal.saude_producao,
+                      valor: v.saude_producao,
                       cor: COMP_COLORS.saude,
                     },
                     {
                       rotulo: "Agricultura",
-                      valor: cenVal.agricultura_perdas,
+                      valor: v.agricultura_perdas,
                       cor: COMP_COLORS.agricultura,
                     },
                   ]}
@@ -112,32 +123,17 @@ export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
 
         {/* Gráfico de barras total por cenário */}
         <SubTitle>Total de Perdas por Cenário ({dias} dias ef.)</SubTitle>
-        <p>Comparação de todos os cenários avaliados (em R$ milhões).</p>
-        <div className="mt-3 rounded-xl border border-[#b3cdd8] bg-white p-5 shadow-sm">
-          <TotaisBarChart
-            todosCenarios={todosCenarios}
-            maxTotal={maxTotalDala}
-          />
-          <div className="mt-4 flex flex-wrap justify-center gap-4">
-            {Object.entries(MUN_COLORS).map(([mun, cor]) => (
-              <div key={mun} className="flex items-center gap-1.5">
-                <div
-                  className="h-3 w-3 rounded-sm"
-                  style={{ backgroundColor: cor }}
-                />
-                <span className="text-[11px] font-medium text-slate-600">
-                  {mun}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <p className="mb-3">Todos os cenários avaliados em {municipio}.</p>
+        <BarrasHorizontais
+          titulo={`Total de perdas · ${municipio}`}
+          cor={cor}
+          itens={cenarios.map(({ cen, v }) => ({
+            rotulo: cenarioLabel(cen),
+            valor: v.total,
+            texto: fmtBRL(v.total),
+          }))}
+        />
 
-        <Note type="warning">
-          A soma dos piores cenários <strong>não é um agregado único</strong>:
-          cada município pode ter cenários com extensões distintas. Os valores
-          representam impactos independentes.
-        </Note>
         {dadosClimada && (
           <Note type="info">
             Esta seção mede <strong>perda de fluxo</strong> (DaLA:
@@ -162,35 +158,19 @@ export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
         <DiasBadge dias={dias} />
         <Note type="info">{AVISO_MAIO_2024_MAIS_50}</Note>
 
-        {(
-          ["Porto Alegre", "Eldorado do Sul", "Lajeado", "Rio Grande"] as const
-        ).map((mun) => {
-          const cens = dadosEscalados[mun]
-          if (!cens) return null
-          const sortedCens = Object.entries(cens).sort(([a], [b]) =>
-            a.toLowerCase().includes("ada")
-              ? -1
-              : b.toLowerCase().includes("ada")
-                ? 1
-                : a.localeCompare(b)
-          )
+        {[municipio].map((mun) => {
           return (
             <div key={mun} className="mt-6">
               <div className="mb-3 flex items-center gap-2">
                 <div
                   className="h-3 w-3 shrink-0 rounded-sm"
-                  style={{ backgroundColor: MUN_COLORS[mun] ?? "#055071" }}
+                  style={{ backgroundColor: cor }}
                 />
                 <h3 className="text-base font-black text-slate-800">{mun}</h3>
               </div>
 
-              <div
-                className="grid gap-4"
-                style={{
-                  gridTemplateColumns: `repeat(${Math.min(sortedCens.length, 2)}, 1fr)`,
-                }}
-              >
-                {sortedCens.map(([cen, v]) => {
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {cenarios.map(({ cen, v }) => {
                   const isSimulacao = !cen.toLowerCase().includes("ada")
                   return (
                     <div
@@ -308,35 +288,32 @@ export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
           Independem da duração.
         </p>
 
-        {/* Gráfico agrupado */}
-        <div className="mt-3 rounded-xl border border-[#b3cdd8] bg-white p-5 shadow-sm">
-          <p className="mb-4 text-[11px] font-black tracking-wider text-[#2f6a83] uppercase">
-            Total por duração (cenário principal de cada município)
-          </p>
-          <SensibChart
-            dados={dados}
-            diasSelecionado={dias}
-            cenariosPrincipais={CENARIOS_VISAO_GERAL}
-          />
+        {/* Total por duração: um gráfico por cenário, na mesma escala */}
+        <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+          {cenarios.map(({ cen, original }) => (
+            <BarrasHorizontais
+              key={cen}
+              titulo={cenarioLabel(cen)}
+              cor={cor}
+              escala={maiorTotal}
+              itens={DIAS_OPCOES.map((d) => {
+                const total = scaleTo(original, d).total
+                return {
+                  rotulo: `${d} dias${d === dias ? " ◀" : ""}`,
+                  valor: total,
+                  texto: fmtBRL(total),
+                }
+              })}
+            />
+          ))}
         </div>
 
-        {/* Tabelas por município */}
-        {(
-          ["Porto Alegre", "Eldorado do Sul", "Lajeado", "Rio Grande"] as const
-        ).map((mun) => {
-          const cens = dados[mun]
-          if (!cens) return null
-          const cenPadrao = CENARIOS_VISAO_GERAL[mun]
-          const [cenNome, cenValOrig] =
-            cenPadrao && cens[cenPadrao]
-              ? [cenPadrao, cens[cenPadrao]]
-              : Object.entries(cens).reduce((acc, cur) =>
-                  cur[1].total > acc[1].total ? cur : acc
-                )
+        {/* Uma tabela por cenário */}
+        {cenarios.map(({ cen, original }) => {
           return (
-            <div key={mun} className="mt-6">
+            <div key={cen} className="mt-6">
               <SubTitle>
-                {mun} · {cenarioLabel(cenNome)}
+                {municipio} · {cenarioLabel(cen)}
               </SubTitle>
               <DataTable
                 rows={[
@@ -349,7 +326,7 @@ export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
                     "Total",
                   ],
                   ...DIAS_OPCOES.map((d) => {
-                    const sc = scaleTo(cenValOrig, d)
+                    const sc = scaleTo(original, d)
                     const isSelected = d === dias
                     return [
                       <span
@@ -402,7 +379,7 @@ export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
       {/* ══════════════════════════════════════════════════════════════════════
             SEÇÃO 4 — INTERVENÇÕES E DANO EVITADO (RIO GRANDE)
         ══════════════════════════════════════════════════════════════════════ */}
-      <IntervencoesPerdas dias={dias} />
+      {municipio === "Rio Grande" && <IntervencoesPerdas dias={dias} />}
     </>
   )
 }

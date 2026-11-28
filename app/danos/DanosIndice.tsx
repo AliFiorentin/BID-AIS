@@ -4,8 +4,10 @@ import type { DanosCtx } from "./ctx"
 
 export function DanosIndice({ ctx }: { ctx: DanosCtx }) {
   const { aba, visao, visaoPerdas, cotaAtivo, expo, semCurva } = ctx
+  // A seção de intervenções existe só na página de Rio Grande.
+  const municipio = aba === "dala" ? ctx.munPerdasAtivo : ctx.munClimadaAtivo
 
-  const itens =
+  const todosOsItens =
     aba === "dala"
       ? visaoPerdas === "cota"
         ? [
@@ -25,9 +27,15 @@ export function DanosIndice({ ctx }: { ctx: DanosCtx }) {
         ? [
             ["#resumo-cenarios", "1. Resumo dos Cenários"],
             ["#residencias-danos", "1A. Residências (CEPAL)"],
-            ["#detalhe-cenario", "2. Detalhe do Cenário"],
+            ["#detalhe-cenario", "2. Detalhe por Cenário"],
             ["#intervencoes-fisicos", "3. Intervenções e Dano Evitado (RG)"],
-            ["#tabela-cenarios", "4. Tabela de Cenários"],
+            [
+              "#tabela-cenarios",
+              // sem a seção de intervenções (só RG), a tabela é a 3
+              municipio === "Rio Grande"
+                ? "4. Tabela de Cenários"
+                : "3. Tabela de Cenários",
+            ],
             ["/metodologia#limitacoes", "Limitações (Metodologia) ↗"],
           ]
         : semCurva
@@ -45,8 +53,12 @@ export function DanosIndice({ ctx }: { ctx: DanosCtx }) {
                     ]
                   : []),
                 [
+                  "#c-residencias",
+                  expo?.detalhe ? "8. Residências" : "4. Residências",
+                ],
+                [
                   "#c-mapa",
-                  expo?.detalhe ? "8. Mapa por cota" : "4. Mapa por cota",
+                  expo?.detalhe ? "9. Mapa por cota" : "5. Mapa por cota",
                 ],
                 ["/metodologia#limitacoes", "Limitações (Metodologia) ↗"],
               ]
@@ -74,6 +86,9 @@ export function DanosIndice({ ctx }: { ctx: DanosCtx }) {
                 ["#c-medidas", "5. Medidas de Adaptação"],
                 ["/metodologia#limitacoes", "Limitações (Metodologia) ↗"],
               ]
+  const itens = todosOsItens.filter(
+    ([href]) => municipio === "Rio Grande" || !href.startsWith("#intervencoes")
+  )
 
   return (
     <aside className="hidden w-52 shrink-0 lg:block print:hidden">

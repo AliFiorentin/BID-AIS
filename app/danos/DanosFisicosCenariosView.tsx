@@ -17,16 +17,16 @@ import { IntervencoesFisicos } from "./IntervencoesFisicos"
 import { ResidenciasSecao } from "./ResidenciasSecao"
 
 export function DanosFisicosCenariosView({ ctx }: { ctx: DanosCtx }) {
-  const {
-    dadosFisicosCenarios,
-    munClimadaAtivo,
-    cenarioFisicoAtivo,
-    cenariosFisicosDisponiveis,
-    dadosCenarioFisico,
-    setCenarioFisico,
-  } = ctx
+  const { dadosFisicosCenarios, munClimadaAtivo, cenariosFisicosDisponiveis } =
+    ctx
 
-  if (!dadosCenarioFisico) {
+  // Todos os cenários do município, sem seleção; municípios são comparados em /danos.
+  const cenarios = cenariosFisicosDisponiveis.flatMap((cen) => {
+    const d = dadosFisicosCenarios[munClimadaAtivo]?.[cen]
+    return d ? [{ cen, d }] : []
+  })
+
+  if (cenarios.length === 0) {
     return (
       <div className="py-12 text-center text-sm text-slate-500">
         Nenhum cenário físico disponível para {munClimadaAtivo}.
@@ -34,34 +34,7 @@ export function DanosFisicosCenariosView({ ctx }: { ctx: DanosCtx }) {
     )
   }
 
-  // Piores cenários de cada município para o resumo inicial (Cenário ADA em todos)
-  const pioresCenarios = [
-    {
-      mun: "Porto Alegre",
-      cen: "cenario_ada",
-      d: dadosFisicosCenarios["Porto Alegre"]?.["cenario_ada"],
-    },
-    {
-      mun: "Eldorado do Sul",
-      cen: "cenario_ada",
-      d: dadosFisicosCenarios["Eldorado do Sul"]?.["cenario_ada"],
-    },
-    {
-      mun: "Rio Grande",
-      cen: "cenario_ada",
-      d: dadosFisicosCenarios["Rio Grande"]?.["cenario_ada"],
-    },
-    {
-      mun: "Lajeado",
-      cen: "cenario_ada",
-      d: dadosFisicosCenarios["Lajeado"]?.["cenario_ada"],
-    },
-  ].filter((p) => !!p.d)
-
-  const totalGeralRs = pioresCenarios.reduce(
-    (acc, cur) => acc + (cur.d?.total ?? 0),
-    0
-  )
+  const temSimulacao = cenarios.some(({ cen }) => cen !== "cenario_ada")
 
   return (
     <>
@@ -79,21 +52,16 @@ export function DanosFisicosCenariosView({ ctx }: { ctx: DanosCtx }) {
           superior (teto) do dano físico.
         </Note>
 
-        {cenarioFisicoAtivo !== "cenario_ada" && (
+        {temSimulacao && (
           <div className="my-3 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 shadow-sm">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>
-              <p className="font-bold">
-                Aviso de Simulação Numérica (
-                {CENARIO_FISICO_LABELS[cenarioFisicoAtivo] ??
-                  cenarioFisicoAtivo}
-                ):
-              </p>
+              <p className="font-bold">Aviso de Simulação Numérica:</p>
               <p className="mt-0.5 text-[11.5px] leading-relaxed">
-                Este cenário é uma{" "}
+                Os cenários de simulação vêm de{" "}
                 <strong>modelagem computacional/simulação numérica</strong>,
                 sujeita a incertezas de modelo e calibração hidrodinâmica. Para
-                dados do evento histórico real observado em campo, utilize o{" "}
+                dados do evento histórico real observado em campo, use o{" "}
                 <strong>Cenário ADA (Maio 2024)</strong>.
               </p>
             </div>
@@ -121,38 +89,31 @@ export function DanosFisicosCenariosView({ ctx }: { ctx: DanosCtx }) {
           </div>
         )}
 
-        {/* Cards comparativos por município */}
-        <SubTitle>Piores Cenários Avaliados por Município (Maio 2024)</SubTitle>
-        <p className="mb-4 text-xs text-slate-500">
-          Soma do patrimônio exposto nos eventos agudos dos quatro municípios:{" "}
-          <strong>{fmtBRL(totalGeralRs)}</strong>.
-        </p>
+        {/* Um cartão por cenário do município */}
+        <SubTitle>Cenários em {munClimadaAtivo}</SubTitle>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {pioresCenarios.map(({ mun, cen, d }) => {
-            if (!d) return null
-            const ativo = mun === munClimadaAtivo
+          {cenarios.map(({ cen, d }) => {
             return (
               <div
-                key={mun}
-                className={`hover-lift overflow-hidden rounded-2xl border bg-white shadow-xs transition-all duration-150 ${
-                  ativo
-                    ? "border-[#055071] ring-2 ring-[#055071]/30"
-                    : "border-[#b3cdd8]/70"
-                }`}
+                key={cen}
+                className="hover-lift overflow-hidden rounded-2xl border border-[#b3cdd8]/70 bg-white shadow-xs"
               >
                 <div
                   className="px-4 py-3 text-white"
-                  style={{ backgroundColor: MUN_CARD_COLORS[mun] ?? "#055071" }}
+                  style={{
+                    backgroundColor:
+                      MUN_CARD_COLORS[munClimadaAtivo] ?? "#055071",
+                  }}
                 >
                   <p className="text-[11px] font-black tracking-wider text-white/90 uppercase">
-                    {mun}
+                    {CENARIO_FISICO_LABELS[cen] ?? cen}
                   </p>
                   <p className="mt-0.5 text-xl leading-tight font-black">
                     {fmtBRL(d.total)}
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-white/80">
-                    {CENARIO_FISICO_LABELS[cen] ?? cen}
+                    {cen === "cenario_ada" ? "Evento observado" : "Simulação"}
                   </p>
                 </div>
                 <div className="space-y-1.5 p-3 text-[11px] text-slate-600">
@@ -184,181 +145,155 @@ export function DanosFisicosCenariosView({ ctx }: { ctx: DanosCtx }) {
       {/* ═══ 1A. RESIDÊNCIAS (não entra nos totais físicos acima) ═══ */}
       <ResidenciasSecao municipio={munClimadaAtivo} />
 
-      {/* ═══ 2. DETALHE DO CENÁRIO ATIVO ═══ */}
+      {/* ═══ 2. DETALHE DE CADA CENÁRIO ═══ */}
       <Section
         id="detalhe-cenario"
         num="2"
-        title={`Detalhamento: ${munClimadaAtivo} · ${CENARIO_FISICO_LABELS[cenarioFisicoAtivo] ?? cenarioFisicoAtivo}`}
+        title={`Detalhamento por Cenário: ${munClimadaAtivo}`}
       >
         <p className="mb-4">
           Valores físicos expostos e quantitativo de equipamentos atingidos
-          dentro da mancha do cenário.
+          dentro da mancha de cada cenário.
         </p>
 
-        {cenariosFisicosDisponiveis.length > 1 && (
-          <div className="mb-6 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-black text-[#055071] uppercase">
-              Alternar Cenário:
-            </span>
-            {cenariosFisicosDisponiveis.map((c) => (
-              <button
-                key={c}
-                onClick={() => setCenarioFisico(c)}
-                className={`active-press hover-lift rounded-full border px-3.5 py-1 text-xs font-semibold transition-all duration-150 active:scale-[0.97] ${
-                  cenarioFisicoAtivo === c
-                    ? "border-[#055071] bg-[#055071] text-white shadow-xs"
-                    : "border-slate-300 bg-white text-slate-600 hover:border-[#055071] hover:text-[#055071]"
-                }`}
-              >
-                {CENARIO_FISICO_LABELS[c] ?? c}
-              </button>
-            ))}
-          </div>
-        )}
+        {cenarios.map(({ cen, d }) => (
+          <div key={cen} className="mb-8">
+            <SubTitle>{CENARIO_FISICO_LABELS[cen] ?? cen}</SubTitle>
 
-        {/* 4 Cards de KPI do Cenário */}
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="hover-lift rounded-2xl border border-[#055071] bg-gradient-to-br from-[#055071] to-[#0a6e9a] p-4 text-white shadow-xs">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-white/80 uppercase">
-              <Waves size={13} strokeWidth={2.5} /> Total Exposto
-            </div>
-            <div className="mt-2 text-2xl font-black">
-              {fmtBRL(dadosCenarioFisico.total)}
-            </div>
-            <div className="mt-1 text-[11px] text-white/70">
-              {fmtN(
-                dadosCenarioFisico.empresas_atingidas +
-                  dadosCenarioFisico.educacao_atingidas +
-                  dadosCenarioFisico.saude_atingidas
-              )}{" "}
-              estabelecimentos atingidos
-            </div>
-          </div>
+            {/* 4 Cards de KPI do Cenário */}
+            <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="hover-lift rounded-2xl border border-[#055071] bg-gradient-to-br from-[#055071] to-[#0a6e9a] p-4 text-white shadow-xs">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-white/80 uppercase">
+                  <Waves size={13} strokeWidth={2.5} /> Total Exposto
+                </div>
+                <div className="mt-2 text-2xl font-black">
+                  {fmtBRL(d.total)}
+                </div>
+                <div className="mt-1 text-[11px] text-white/70">
+                  {fmtN(
+                    d.empresas_atingidas +
+                      d.educacao_atingidas +
+                      d.saude_atingidas
+                  )}{" "}
+                  estabelecimentos atingidos
+                </div>
+              </div>
 
-          <div className="hover-lift rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#055071] uppercase">
-              <Building2 size={13} strokeWidth={2.5} /> Empresas
-            </div>
-            <div className="mt-2 text-2xl font-black text-slate-800">
-              {fmtBRL(dadosCenarioFisico.empresas_valor_brl)}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              <strong>{fmtN(dadosCenarioFisico.empresas_atingidas)}</strong>{" "}
-              empresas atingidas
-            </div>
-          </div>
+              <div className="hover-lift rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#055071] uppercase">
+                  <Building2 size={13} strokeWidth={2.5} /> Empresas
+                </div>
+                <div className="mt-2 text-2xl font-black text-slate-800">
+                  {fmtBRL(d.empresas_valor_brl)}
+                </div>
+                <div className="mt-1 text-[11px] text-slate-500">
+                  <strong>{fmtN(d.empresas_atingidas)}</strong> empresas
+                  atingidas
+                </div>
+              </div>
 
-          <div className="hover-lift rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#2da8cc] uppercase">
-              <GraduationCap size={13} strokeWidth={2.5} /> Educação
-            </div>
-            <div className="mt-2 text-2xl font-black text-slate-800">
-              {fmtBRL(dadosCenarioFisico.educacao_valor_brl)}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              <strong>{fmtN(dadosCenarioFisico.educacao_atingidas)}</strong>{" "}
-              escolas atingidas
-            </div>
-          </div>
+              <div className="hover-lift rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#2da8cc] uppercase">
+                  <GraduationCap size={13} strokeWidth={2.5} /> Educação
+                </div>
+                <div className="mt-2 text-2xl font-black text-slate-800">
+                  {fmtBRL(d.educacao_valor_brl)}
+                </div>
+                <div className="mt-1 text-[11px] text-slate-500">
+                  <strong>{fmtN(d.educacao_atingidas)}</strong> escolas
+                  atingidas
+                </div>
+              </div>
 
-          <div className="hover-lift rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#e35d4b] uppercase">
-              <HeartPulse size={13} strokeWidth={2.5} /> Saúde
+              <div className="hover-lift rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#e35d4b] uppercase">
+                  <HeartPulse size={13} strokeWidth={2.5} /> Saúde
+                </div>
+                <div className="mt-2 text-2xl font-black text-slate-800">
+                  {fmtBRL(d.saude_valor_brl)}
+                </div>
+                <div className="mt-1 text-[11px] text-slate-500">
+                  <strong>{fmtN(d.saude_atingidas)}</strong> unidades de saúde
+                </div>
+              </div>
             </div>
-            <div className="mt-2 text-2xl font-black text-slate-800">
-              {fmtBRL(dadosCenarioFisico.saude_valor_brl)}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">
-              <strong>{fmtN(dadosCenarioFisico.saude_atingidas)}</strong>{" "}
-              unidades de saúde
-            </div>
-          </div>
-        </div>
 
-        {/* Barra de composição */}
-        <div className="rounded-2xl border border-[#b3cdd8]/70 bg-white p-5 shadow-xs">
-          <SubTitle>Composição Setorial da Exposição</SubTitle>
-          <div className="mt-3 flex h-4 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              style={{
-                width: `${(dadosCenarioFisico.empresas_valor_brl / dadosCenarioFisico.total) * 100}%`,
-                backgroundColor: "#055071",
-              }}
-              title={`Empresas: ${fmtBRL(dadosCenarioFisico.empresas_valor_brl)}`}
-            />
-            <div
-              style={{
-                width: `${(dadosCenarioFisico.educacao_valor_brl / dadosCenarioFisico.total) * 100}%`,
-                backgroundColor: "#2da8cc",
-              }}
-              title={`Educação: ${fmtBRL(dadosCenarioFisico.educacao_valor_brl)}`}
-            />
-            <div
-              style={{
-                width: `${(dadosCenarioFisico.saude_valor_brl / dadosCenarioFisico.total) * 100}%`,
-                backgroundColor: "#e35d4b",
-              }}
-              title={`Saúde: ${fmtBRL(dadosCenarioFisico.saude_valor_brl)}`}
-            />
-          </div>
-          <div className="mt-3 flex flex-wrap gap-4 text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-[#055071]" />
-              <span>
-                Empresas:{" "}
-                <strong>{fmtBRL(dadosCenarioFisico.empresas_valor_brl)}</strong>{" "}
-                (
-                {(
-                  (dadosCenarioFisico.empresas_valor_brl /
-                    dadosCenarioFisico.total) *
-                  100
-                ).toFixed(1)}
-                %)
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-[#2da8cc]" />
-              <span>
-                Educação:{" "}
-                <strong>{fmtBRL(dadosCenarioFisico.educacao_valor_brl)}</strong>{" "}
-                (
-                {(
-                  (dadosCenarioFisico.educacao_valor_brl /
-                    dadosCenarioFisico.total) *
-                  100
-                ).toFixed(1)}
-                %)
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-[#e35d4b]" />
-              <span>
-                Saúde:{" "}
-                <strong>{fmtBRL(dadosCenarioFisico.saude_valor_brl)}</strong> (
-                {(
-                  (dadosCenarioFisico.saude_valor_brl /
-                    dadosCenarioFisico.total) *
-                  100
-                ).toFixed(1)}
-                %)
-              </span>
+            {/* Barra de composição */}
+            <div className="rounded-2xl border border-[#b3cdd8]/70 bg-white p-5 shadow-xs">
+              <SubTitle>Composição Setorial da Exposição</SubTitle>
+              <div className="mt-3 flex h-4 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  style={{
+                    width: `${(d.empresas_valor_brl / d.total) * 100}%`,
+                    backgroundColor: "#055071",
+                  }}
+                  title={`Empresas: ${fmtBRL(d.empresas_valor_brl)}`}
+                />
+                <div
+                  style={{
+                    width: `${(d.educacao_valor_brl / d.total) * 100}%`,
+                    backgroundColor: "#2da8cc",
+                  }}
+                  title={`Educação: ${fmtBRL(d.educacao_valor_brl)}`}
+                />
+                <div
+                  style={{
+                    width: `${(d.saude_valor_brl / d.total) * 100}%`,
+                    backgroundColor: "#e35d4b",
+                  }}
+                  title={`Saúde: ${fmtBRL(d.saude_valor_brl)}`}
+                />
+              </div>
+              <div className="mt-3 flex flex-wrap gap-4 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-full bg-[#055071]" />
+                  <span>
+                    Empresas: <strong>{fmtBRL(d.empresas_valor_brl)}</strong> (
+                    {((d.empresas_valor_brl / d.total) * 100).toFixed(1)}
+                    %)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-full bg-[#2da8cc]" />
+                  <span>
+                    Educação: <strong>{fmtBRL(d.educacao_valor_brl)}</strong> (
+                    {((d.educacao_valor_brl / d.total) * 100).toFixed(1)}
+                    %)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="h-3 w-3 rounded-full bg-[#e35d4b]" />
+                  <span>
+                    Saúde: <strong>{fmtBRL(d.saude_valor_brl)}</strong> (
+                    {((d.saude_valor_brl / d.total) * 100).toFixed(1)}
+                    %)
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        ))}
       </Section>
 
       {/* ═══ 3. INTERVENÇÕES E EXPOSIÇÃO FÍSICA EVITADA (RIO GRANDE) ═══ */}
-      <IntervencoesFisicos />
+      {munClimadaAtivo === "Rio Grande" && <IntervencoesFisicos />}
 
       {/* ═══ 4. TABELA COMPLETA DE CENÁRIOS ═══ */}
       <Section
         id="tabela-cenarios"
-        num="4"
-        title="Tabela Comparativa de Todos os Cenários Físicos"
+        num={munClimadaAtivo === "Rio Grande" ? "4" : "3"}
+        title={`Tabela de Cenários Físicos: ${munClimadaAtivo}`}
       >
         <p className="mb-4">
-          Comparação estruturada entre todos os cenários de inundação mapeados
-          para os municípios avaliados.
+          Cenários de inundação mapeados para {munClimadaAtivo}. A comparação
+          entre municípios está na{" "}
+          <Link
+            href="/danos"
+            className="font-bold underline underline-offset-2"
+          >
+            Visão Geral
+          </Link>
+          .
         </p>
 
         <DataTable
@@ -371,14 +306,7 @@ export function DanosFisicosCenariosView({ ctx }: { ctx: DanosCtx }) {
               "Saúde",
               "Total Exposto",
             ],
-            ...(
-              [
-                "Porto Alegre",
-                "Eldorado do Sul",
-                "Lajeado",
-                "Rio Grande",
-              ] as const
-            ).flatMap((mun) => {
+            ...[munClimadaAtivo].flatMap((mun) => {
               const cens = dadosFisicosCenarios[mun]
               if (!cens) return []
               const keys = Object.keys(cens)

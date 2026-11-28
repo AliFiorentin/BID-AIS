@@ -1,16 +1,13 @@
 import React from "react"
 import { TabsContent } from "@/components/ui/tabs"
 import { KPICard } from "@/components/KPICard"
-import { PIORES_CENARIOS } from "@/lib/constants"
-import { calcPct, compactoBr, inteiroBr } from "@/lib/geo-utils"
+import { calcPct, inteiroBr } from "@/lib/geo-utils"
 import {
   GRADE_ATINGIDOS,
   GRADE_SEM_ATINGIDO,
   GRADE_SEM_DADO,
   GRADE_TOTAL,
-  resultadoDoCenario,
-  somarResultados,
-  type ResultadoResidencias,
+  resultadoAtivo,
 } from "@/lib/residencias"
 import type { DashboardState } from "@/hooks/useDashboard"
 
@@ -26,8 +23,6 @@ interface Props {
     | "camadas"
   >
 }
-
-const reais = (v: number) => `R$ ${compactoBr(v, 1)}`
 
 function Nota({ children }: { children: React.ReactNode }) {
   return (
@@ -77,6 +72,7 @@ function LegendaGrade({
   )
 }
 
+/** Exposição de domicílios. O dano residencial fica no Resumo e na página de Danos. */
 export function ResidenciasTab({ dash }: Props) {
   const {
     camadas,
@@ -90,27 +86,12 @@ export function ResidenciasTab({ dash }: Props) {
   const { resumos, carregando, erro } = residencias
   const isVisaoGeral = municipio === "Visão Geral RS"
 
-  const total = resumos.reduce(
-    (a, r) => ({
-      domicilios: a.domicilios + r.total.domicilios,
-      casas_outros: a.casas_outros + r.total.casas_outros,
-      apartamentos: a.apartamentos + r.total.apartamentos,
-    }),
-    { domicilios: 0, casas_outros: 0, apartamentos: 0 }
-  )
-
-  let resultado: ResultadoResidencias | null = null
-  if (mostraImpacto && resumos.length > 0) {
-    const porMunicipio = resumos.map((r) =>
-      resultadoDoCenario(
-        r,
-        isVisaoGeral ? PIORES_CENARIOS[r.municipio] : cenario,
-        { ativo: !isVisaoGeral && cotasAtivo, k: nCotasAtingidas }
-      )
-    )
-    if (porMunicipio.every((r) => r !== null))
-      resultado = somarResultados(porMunicipio as ResultadoResidencias[])
-  }
+  const { total, resultado } = resultadoAtivo(resumos, {
+    isVisaoGeral,
+    cenario,
+    mostraImpacto,
+    cota: { ativo: cotasAtivo, k: nCotasAtingidas },
+  })
 
   const indisponivel =
     erro ||
@@ -148,63 +129,25 @@ export function ResidenciasTab({ dash }: Props) {
             ]}
           />
         ) : (
-          <>
-            <span
-              className={`self-start rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                resultado.tipo === "referencia"
-                  ? "border-[#055071] bg-[#055071] text-white"
-                  : "border-amber-400 bg-amber-50 text-amber-800"
-              }`}
-            >
-              {resultado.tipo === "referencia"
-                ? "Referência CEPAL"
-                : "Extrapolação"}
-            </span>
-            <KPICard
-              titulo="Domicílios Atingidos"
-              principal={{
-                valor: inteiroBr(resultado.domicilios),
-                sub: `${calcPct(resultado.domicilios, total.domicilios)} de ${inteiroBr(total.domicilios)} domicílios`,
-              }}
-              secundarios={[
-                {
-                  titulo: "Casas e outros",
-                  valor: inteiroBr(resultado.casas_outros),
-                  sub: "atingidos",
-                },
-                {
-                  titulo: "Apartamentos",
-                  valor: inteiroBr(resultado.apartamentos),
-                  sub: "atingidos",
-                },
-              ]}
-            />
-            <KPICard
-              titulo="Dano Residencial (CEPAL)"
-              principal={{
-                valor: reais(resultado.dano_brl),
-                sub: "dano estimado",
-              }}
-              secundarios={[
-                {
-                  titulo: "Estrutura",
-                  valor: reais(resultado.dano_estrutura_brl),
-                  sub: "das moradias",
-                },
-                {
-                  titulo: "Bens domésticos",
-                  valor: reais(resultado.dano_bens_brl),
-                  sub: "destruídos",
-                },
-              ]}
-            />
-            {resultado.tipo === "extrapolacao" && (
-              <Nota>
-                Extrapolação: a intensidade média do dano de maio/2024 aplicada
-                a outra mancha. Em cotas baixas tende a superestimar.
-              </Nota>
-            )}
-          </>
+          <KPICard
+            titulo="Domicílios Atingidos"
+            principal={{
+              valor: inteiroBr(resultado.domicilios),
+              sub: `${calcPct(resultado.domicilios, total.domicilios)} de ${inteiroBr(total.domicilios)} domicílios`,
+            }}
+            secundarios={[
+              {
+                titulo: "Casas e outros",
+                valor: inteiroBr(resultado.casas_outros),
+                sub: "atingidos",
+              },
+              {
+                titulo: "Apartamentos",
+                valor: inteiroBr(resultado.apartamentos),
+                sub: "atingidos",
+              },
+            ]}
+          />
         )}
 
         {cotasAtivo && municipio === "Porto Alegre" && (
@@ -223,14 +166,9 @@ export function ResidenciasTab({ dash }: Props) {
         {camadas.includes("Residências") && !isVisaoGeral && (
           <LegendaGrade impacto={mostraImpacto} semDado={semDado > 0} />
         )}
-        <Nota>
-          O valor por moradia é a média de 2024 do município: não considera
-          profundidade nem andar; apartamentos de andares altos contam como
-          atingidos.
-        </Nota>
+        <Nota>Apartamentos de andares altos contam como atingidos.</Nota>
         <p className="px-1 text-[10px] text-slate-500">
-          Fonte: CNEFE/Censo 2022 (IBGE) e CEPAL (2024), Quadros 28 e 31.
-          Valores correntes de 2024.
+          Fonte: CNEFE, Censo 2022 (IBGE).
         </p>
       </div>
     </TabsContent>
