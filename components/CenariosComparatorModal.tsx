@@ -15,9 +15,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { C, MUNICIPIOS, CENARIOS_CONFIG, cenarioLabel } from "@/lib/constants"
+import {
+  C,
+  MUNICIPIOS,
+  cenariosComparaveis,
+  cenarioLabelCurto,
+  cenarioLabel,
+} from "@/lib/constants"
 import { compactoBr, findCenarioData, slugify } from "@/lib/geo-utils"
-import { ScenarioCompareMap } from "@/components/map/ScenarioCompareMap"
+import {
+  ScenarioCompareMap,
+  type SelecaoComparacao,
+} from "@/components/map/ScenarioCompareMap"
 import {
   GitCompare,
   TrendingDown,
@@ -35,7 +44,11 @@ import {
   Info,
   ArrowRight,
   Ruler,
+  House,
 } from "lucide-react"
+import { scaleTo } from "@/app/danos/helpers"
+import { useResidencias } from "@/hooks/dashboard/useResidencias"
+import { resultadoDoCenario } from "@/lib/residencias"
 
 const HEADER_GLASS = {
   backgroundImage:
@@ -51,7 +64,7 @@ interface Props {
   isOpen: boolean
   onClose: () => void
   municipioAtual: string
-  onOpenMapFullScreen?: () => void
+  onOpenMapFullScreen?: (selecao: SelecaoComparacao) => void
 }
 
 type CenarioOpData = {
@@ -167,6 +180,24 @@ type DetalheCotaJson = {
   >
 }
 
+/** Perdas guardadas (60 dias efetivos) na mesma duração das outras telas: 30 dias. */
+function perdas30d(v: CenarioOpData | null | undefined) {
+  if (!v) return null
+  return scaleTo(
+    {
+      ...v,
+      dias_agudo: 15,
+      f_interrup: 0,
+      dias_efetivos: v.dias_efetivos || 60,
+    },
+    30
+  )
+}
+
+/** Diferença percentual de B em relação a A. */
+const variacao = (a: number, b: number) =>
+  a > 0 ? ((b - a) / a) * 100 : b > 0 ? 100 : 0
+
 function matchCotaKey<T>(
   obj: Record<string, T> | undefined | null,
   cotaNum: number
@@ -201,7 +232,16 @@ function fmtDelta(diff: number, isPercent = false): string {
   return `${sign}${fmtBRL(diff)}`
 }
 
-function DeltaBadge({ diff, pct }: { diff: number; pct: number }) {
+function DeltaBadge({
+  diff,
+  pct,
+  curto = false,
+}: {
+  diff: number
+  pct: number
+  /** Só o percentual (o valor vai na dica), para a tabela estreita. */
+  curto?: boolean
+}) {
   if (Math.abs(diff) < 1e-4) {
     return (
       <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600">
@@ -212,14 +252,15 @@ function DeltaBadge({ diff, pct }: { diff: number; pct: number }) {
   const isIncrease = diff > 0
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+      title={`${diff > 0 ? "+" : ""}${compactoBr(diff, 1)}`}
+      className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-bold whitespace-nowrap tabular-nums ${
         isIncrease
           ? "border border-red-200/60 bg-red-50 text-red-700"
           : "border border-emerald-200/60 bg-emerald-50 text-emerald-700"
       }`}
     >
-      {isIncrease ? "▲" : "▼"} {fmtDelta(pct, true)} ({diff > 0 ? "+" : ""}
-      {compactoBr(diff, 1)})
+      {isIncrease ? "▲" : "▼"} {fmtDelta(pct, true)}
+      {!curto && ` (${diff > 0 ? "+" : ""}${compactoBr(diff, 1)})`}
     </span>
   )
 }
@@ -270,10 +311,10 @@ export function CenariosComparatorModal({
   )
 
   // Lista de cenários (apenas simulações hidrodinâmicas puras)
-  const cenariosList = useMemo(() => {
-    const list = CENARIOS_CONFIG[selectedMun] || []
-    return list.filter((c) => c !== "Todas as cotas")
-  }, [selectedMun])
+  const cenariosList = useMemo(
+    () => cenariosComparaveis(selectedMun),
+    [selectedMun]
+  )
 
   const [chosenA, setChosenA] = useState<string | null>(null)
   const [chosenB, setChosenB] = useState<string | null>(null)
@@ -451,6 +492,12 @@ export function CenariosComparatorModal({
       ? formatCotaDisplay(cotaB)
       : cenarioLabel(cenarioB)
 
+  const { resumos: resumosResidencias } = useResidencias(
+    isOpen ? selectedMun : "",
+    false
+  )
+  const residencias = resumosResidencias[0]
+
   // Extração das métricas (suporta tanto cenários quanto cotas)
   const computeSide = useCallback(
     (cenario: string, cotaNum: number | null) => {
@@ -468,21 +515,37 @@ export function CenariosComparatorModal({
         const popTotal = cotaMapaData?.pop_grade ?? 1
         const popPct = popTotal > 0 ? (pop / popTotal) * 100 : 0
         const area =
-          idx >= 0 && cotaMapaData?.area_por_cota_km2
-            ? (cotaMapaData.area_por_cota_km2[idx] ?? 0)
-            : 0
+          idx >= 0 ? (cotaMapaData?.area_por_cota_km2?.[idx] ?? null) : null
         const areaPct = 0
 
-        const op = matchCotaKey(perdasCotasData?.[selectedMun], cotaNum)
+        const opBruto = matchCotaKey(perdasCotasData?.[selectedMun], cotaNum)
+        const op = perdas30d(opBruto)
+        const kResidencias =
+          residencias?.cotas.valores.findIndex(
+            (v) => Math.abs(v - cotaNum) < 0.001
+          ) ?? -1
+        const res =
+          residencias && kResidencias >= 0
+            ? resultadoDoCenario(residencias, "", {
+                ativo: true,
+                k: kResidencias + 1,
+              })
+            : null
         const clim = matchCotaKey(climadaCotaData?.resultados_por_cota, cotaNum)
         const det = matchCotaKey(detalheCotaData?.por_cota, cotaNum)
 
         const empAtg =
-          det?.empresas?.n ?? clim?.empresas?.n_atingidos ?? op?.empresas_n ?? 0
+          det?.empresas?.n ??
+          clim?.empresas?.n_atingidos ??
+          opBruto?.empresas_n ??
+          0
         const eduAtg =
-          det?.educacao?.n ?? clim?.educacao?.n_atingidos ?? op?.educacao_n ?? 0
+          det?.educacao?.n ??
+          clim?.educacao?.n_atingidos ??
+          opBruto?.educacao_n ??
+          0
         const sauAtg =
-          det?.saude?.n ?? clim?.saude?.n_atingidos ?? op?.saude_n ?? 0
+          det?.saude?.n ?? clim?.saude?.n_atingidos ?? opBruto?.saude_n ?? 0
 
         const vabEmp = op?.empresas_vab ?? 0
         const eduPerdas =
@@ -491,19 +554,11 @@ export function CenariosComparatorModal({
         const agrPerdas = op?.agricultura_perdas ?? 0
         const totalOp = op?.total ?? vabEmp + eduPerdas + sauProd + agrPerdas
 
+        // valor exposto sob a água naquela cota (a mesma medida do modo por cenários)
         const totalFis =
-          (clim?.empresas?.dano_fisico_brl_poa ??
-            clim?.empresas?.dano_fisico_brl ??
-            clim?.empresas?.exposicao_total_brl ??
-            0) +
-          (clim?.educacao?.dano_fisico_brl_poa ??
-            clim?.educacao?.dano_fisico_brl ??
-            clim?.educacao?.exposicao_total_brl ??
-            0) +
-          (clim?.saude?.dano_fisico_brl_poa ??
-            clim?.saude?.dano_fisico_brl ??
-            clim?.saude?.exposicao_total_brl ??
-            0)
+          (det?.empresas?.valor_exposto_brl ?? 0) +
+          (det?.educacao?.valor_exposto_brl ?? 0) +
+          (det?.saude?.valor_exposto_brl ?? 0)
 
         return {
           pop,
@@ -519,6 +574,8 @@ export function CenariosComparatorModal({
           agrPerdas,
           totalOp,
           totalFis,
+          dom: res?.domicilios ?? null,
+          danoRes: res?.dano_brl ?? null,
         }
       }
 
@@ -529,7 +586,10 @@ export function CenariosComparatorModal({
       const munPop = popData?.[selectedMun]
       const munArea = areaData?.[selectedMun]
 
-      const op = findCenarioData(munOp, cenario)
+      const op = perdas30d(findCenarioData(munOp, cenario))
+      const res = residencias
+        ? resultadoDoCenario(residencias, cenario, { ativo: false, k: 0 })
+        : null
       const fis = findCenarioData(munFis, cenario)
       const pop = findCenarioData(munPop?.cenarios, cenario)
       const area = findCenarioData(munArea?.cenarios, cenario)
@@ -537,7 +597,7 @@ export function CenariosComparatorModal({
       return {
         pop: pop?.pop_atingida ?? 0,
         popPct: pop?.pct_atingida ?? 0,
-        area: area?.area_atingida_km2 ?? 0,
+        area: area?.area_atingida_km2 ?? null,
         areaPct: area?.pct_atingida ?? 0,
         empAtg: fis?.empresas_atingidas ?? 0,
         eduAtg: fis?.educacao_atingidas ?? 0,
@@ -549,6 +609,8 @@ export function CenariosComparatorModal({
         agrPerdas: op?.agricultura_perdas ?? 0,
         totalOp: op?.total ?? 0,
         totalFis: fis?.total ?? 0,
+        dom: res?.domicilios ?? null,
+        danoRes: res?.dano_brl ?? null,
       }
     },
     [
@@ -563,6 +625,7 @@ export function CenariosComparatorModal({
       fisData,
       popData,
       areaData,
+      residencias,
     ]
   )
 
@@ -575,62 +638,95 @@ export function CenariosComparatorModal({
     [computeSide, cenarioB, cotaB]
   )
 
+  const formatar = (v: number | null, isCurrency: boolean, sufixo: string) => {
+    if (v === null) return "—"
+    if (isCurrency) return fmtBRL(v)
+    if (sufixo) return `${compactoBr(v, 1)}${sufixo}`
+    return v.toLocaleString("pt-BR")
+  }
+
   const renderRow = (
     titulo: string,
     icone: React.ReactNode,
-    valA: number,
-    valB: number,
+    valA: number | null,
+    valB: number | null,
     isCurrency = false,
     sufixo = ""
-  ) => {
-    const diff = valB - valA
-    const pctDiff = valA > 0 ? (diff / valA) * 100 : valB > 0 ? 100 : 0
-    const formatValue = (v: number) => {
-      if (isCurrency) return fmtBRL(v)
-      if (sufixo) return `${compactoBr(v, 1)}${sufixo}`
-      return v.toLocaleString("pt-BR")
-    }
+  ) => (
+    <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)_84px] items-center gap-2 border-b border-slate-100 px-3 py-2 text-xs transition-colors hover:bg-slate-50/70">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span className="shrink-0 text-slate-500">{icone}</span>
+        <span className="truncate font-semibold text-slate-700" title={titulo}>
+          {titulo}
+        </span>
+      </div>
+      <div className="text-right font-medium whitespace-nowrap text-slate-800 tabular-nums">
+        {formatar(valA, isCurrency, sufixo)}
+      </div>
+      <div className="text-right font-bold whitespace-nowrap text-slate-900 tabular-nums">
+        {formatar(valB, isCurrency, sufixo)}
+      </div>
+      <div className="flex justify-end">
+        {valA !== null && valB !== null ? (
+          <DeltaBadge diff={valB - valA} pct={variacao(valA, valB)} curto />
+        ) : (
+          <span className="text-slate-400">—</span>
+        )}
+      </div>
+    </div>
+  )
 
-    return (
-      <div className="grid grid-cols-12 items-center gap-2 border-b border-slate-100 px-3 py-2 text-xs transition-colors hover:bg-slate-50/70">
-        <div className="col-span-4 flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 text-slate-500">{icone}</span>
-          <span className="truncate font-semibold text-slate-700">
+  const renderKpi = (
+    titulo: string,
+    icone: React.ReactNode,
+    valA: number | null,
+    valB: number | null,
+    escrever: (v: number) => string
+  ) => (
+    <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-100 pb-1.5">
+        <div className="flex items-center gap-1.5">
+          {icone}
+          <span className="text-[11px] font-bold tracking-wide text-slate-800 uppercase">
             {titulo}
           </span>
         </div>
-        <div className="col-span-3 text-right font-medium text-slate-800 tabular-nums">
-          {formatValue(valA)}
+        {valA !== null && valB !== null && (
+          <DeltaBadge diff={valB - valA} pct={variacao(valA, valB)} />
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-2 pt-1.5 text-center">
+        <div>
+          <span className="block truncate text-[11px] font-medium text-slate-400">
+            Lado A
+          </span>
+          <span className="text-sm font-black text-slate-800">
+            {valA === null ? "—" : escrever(valA)}
+          </span>
         </div>
-        <div className="col-span-3 text-right font-bold text-slate-900 tabular-nums">
-          {formatValue(valB)}
-        </div>
-        <div className="col-span-2 flex justify-end">
-          <DeltaBadge diff={diff} pct={pctDiff} />
+        <div className="border-l border-slate-100 pl-2">
+          <span className="block truncate text-[11px] font-medium text-slate-400">
+            Lado B
+          </span>
+          <span className="text-sm font-black text-cyan-800">
+            {valB === null ? "—" : escrever(valB)}
+          </span>
         </div>
       </div>
-    )
-  }
+    </div>
+  )
 
   const renderVisualBar = (
     titulo: string,
     icone: React.ReactNode,
-    valA: number,
-    valB: number,
+    valA: number | null,
+    valB: number | null,
     isCurrency = false,
     sufixo = ""
   ) => {
-    const diff = valB - valA
-    const pctDiff = valA > 0 ? (diff / valA) * 100 : valB > 0 ? 100 : 0
-    const maxVal = Math.max(valA, valB, 1)
-    const pctBarA = Math.max(Math.round((valA / maxVal) * 100), 3)
-    const pctBarB = Math.max(Math.round((valB / maxVal) * 100), 3)
-
-    const formatValue = (v: number) => {
-      if (isCurrency) return fmtBRL(v)
-      if (sufixo) return `${compactoBr(v, 1)}${sufixo}`
-      return v.toLocaleString("pt-BR")
-    }
+    const maxVal = Math.max(valA ?? 0, valB ?? 0, 1)
+    const largura = (v: number | null) =>
+      v === null ? 0 : Math.max(Math.round((v / maxVal) * 100), 3)
 
     return (
       <div className="rounded-xl border border-slate-200/90 bg-white p-2.5 shadow-2xs transition-colors hover:border-slate-300">
@@ -643,41 +739,35 @@ export function CenariosComparatorModal({
               {titulo}
             </span>
           </div>
-          <DeltaBadge diff={diff} pct={pctDiff} />
+          {valA !== null && valB !== null && (
+            <DeltaBadge diff={valB - valA} pct={variacao(valA, valB)} />
+          )}
         </div>
 
         <div className="space-y-1.5">
-          {/* Barra Lado A */}
-          <div className="flex items-center gap-2">
-            <span className="w-12 shrink-0 truncate text-right text-[11px] font-bold text-sky-800">
-              Lado A
-            </span>
-            <div className="h-3.5 flex-1 overflow-hidden rounded-md bg-slate-100">
-              <div
-                className="h-full rounded-md bg-[#055071] transition-all duration-300"
-                style={{ width: `${pctBarA}%` }}
-              />
+          {(
+            [
+              ["Lado A", valA, "text-sky-800", "bg-[#055071]"],
+              ["Lado B", valB, "text-rose-800", "bg-[#c9402e]"],
+            ] as const
+          ).map(([lado, v, tom, fundo]) => (
+            <div key={lado} className="flex items-center gap-2">
+              <span
+                className={`w-12 shrink-0 truncate text-right text-[11px] font-bold ${tom}`}
+              >
+                {lado}
+              </span>
+              <div className="h-3.5 flex-1 overflow-hidden rounded-md bg-slate-100">
+                <div
+                  className={`h-full rounded-md transition-all duration-300 ${fundo}`}
+                  style={{ width: `${largura(v)}%` }}
+                />
+              </div>
+              <span className="w-24 shrink-0 text-right text-[11px] font-black text-slate-800 tabular-nums">
+                {formatar(v, isCurrency, sufixo)}
+              </span>
             </div>
-            <span className="w-24 shrink-0 text-right text-[11px] font-black text-slate-800 tabular-nums">
-              {formatValue(valA)}
-            </span>
-          </div>
-
-          {/* Barra Lado B */}
-          <div className="flex items-center gap-2">
-            <span className="w-12 shrink-0 truncate text-right text-[11px] font-bold text-rose-800">
-              Lado B
-            </span>
-            <div className="h-3.5 flex-1 overflow-hidden rounded-md bg-slate-100">
-              <div
-                className="h-full rounded-md bg-[#c9402e] transition-all duration-300"
-                style={{ width: `${pctBarB}%` }}
-              />
-            </div>
-            <span className="w-24 shrink-0 text-right text-[11px] font-black text-slate-800 tabular-nums">
-              {formatValue(valB)}
-            </span>
-          </div>
+          ))}
         </div>
       </div>
     )
@@ -792,7 +882,7 @@ export function CenariosComparatorModal({
                     className="h-7 w-[140px] rounded-xl border-sky-400/50 text-xs font-semibold text-white transition-all focus:ring-2 focus:ring-sky-300/50 sm:w-[170px]"
                     style={{ backgroundColor: `${C.field}cc` }}
                   >
-                    <SelectValue />
+                    <SelectValue>{cenarioLabelCurto(cenarioA)}</SelectValue>
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-white/40 bg-white/95 shadow-2xl backdrop-blur-xl">
                     {cenariosList.map((c) => (
@@ -851,7 +941,7 @@ export function CenariosComparatorModal({
                     className="h-7 w-[140px] rounded-xl border-rose-400/50 text-xs font-semibold text-white transition-all focus:ring-2 focus:ring-rose-300/50 sm:w-[170px]"
                     style={{ backgroundColor: `${C.field}cc` }}
                   >
-                    <SelectValue />
+                    <SelectValue>{cenarioLabelCurto(cenarioB)}</SelectValue>
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-white/40 bg-white/95 shadow-2xl backdrop-blur-xl">
                     {cenariosList.map((c) => (
@@ -881,7 +971,7 @@ export function CenariosComparatorModal({
                 title={
                   showPoints
                     ? "Ocultar pontos no mapa"
-                    : "Exibir pontos de escolas, saúde e empresas"
+                    : "Exibir pontos de empresas, escolas e saúde"
                 }
               >
                 <Layers size={12} strokeWidth={2.5} />
@@ -890,20 +980,32 @@ export function CenariosComparatorModal({
                 </span>
               </button>
 
-              {onOpenMapFullScreen && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose()
-                    onOpenMapFullScreen()
-                  }}
-                  className="active-press hover-lift flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white/90 shadow-xs transition-all duration-150 hover:border-white/35 hover:bg-white/20 hover:text-white active:scale-[0.97]"
-                  title="Abrir mapa de comparação em tela cheia"
-                >
-                  <Maximize2 size={12} strokeWidth={2.5} />
-                  <span className="hidden md:inline">Tela Cheia</span>
-                </button>
-              )}
+              {/* sem dois itens para comparar não há o que abrir em tela cheia */}
+              {onOpenMapFullScreen &&
+                (tipoComparador === "cotas" ? cotasList : cenariosList).length >
+                  1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose()
+                      onOpenMapFullScreen({
+                        municipio: selectedMun,
+                        modo: tipoComparador,
+                        cenarioA,
+                        cenarioB,
+                        cotaA,
+                        cotaB,
+                        cotasList,
+                        showPoints,
+                      })
+                    }}
+                    className="active-press hover-lift flex h-7 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 text-xs font-semibold text-white/90 shadow-xs transition-all duration-150 hover:border-white/35 hover:bg-white/20 hover:text-white active:scale-[0.97]"
+                    title="Abrir mapa de comparação em tela cheia"
+                  >
+                    <Maximize2 size={12} strokeWidth={2.5} />
+                    <span className="hidden md:inline">Tela Cheia</span>
+                  </button>
+                )}
             </div>
           </div>
         </DialogHeader>
@@ -942,29 +1044,32 @@ export function CenariosComparatorModal({
           ) : (
             <>
               {/* Coluna Esquerda: Métricas & Danos */}
-              <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs lg:w-[48%] xl:w-[46%] 2xl:w-[44%]">
+              <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs lg:w-[40%] lg:shrink-0 xl:w-[35%] 2xl:w-[31%]">
                 {/* Topo da Coluna: Título e Alternador de Modo (Gráficos vs Tabela) */}
                 <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-3.5 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <div className="rounded-md bg-[#055071]/10 p-1 text-[#055071]">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className="shrink-0 rounded-md bg-[#055071]/10 p-1 text-[#055071]">
                       {leftTab === "graficos" ? (
                         <BarChart3 size={15} />
                       ) : (
                         <TableIcon size={15} />
                       )}
                     </div>
-                    <div>
-                      <span className="block text-xs font-black tracking-wide text-slate-900 uppercase">
+                    <div className="min-w-0">
+                      <span className="block text-xs font-black tracking-wide whitespace-nowrap text-slate-900 uppercase">
                         Métricas & Danos
                       </span>
-                      <span className="text-[11px] font-medium text-slate-500">
+                      <span
+                        className="block truncate text-[11px] font-medium text-slate-500"
+                        title={`${currentLabelA} vs ${currentLabelB}`}
+                      >
                         {currentLabelA} vs {currentLabelB}
                       </span>
                     </div>
                   </div>
 
                   {/* Alternador de visualização: Gráficos & KPIs vs Tabela (Apple Segmented Control) */}
-                  <div className="inline-flex rounded-full border border-slate-300/60 bg-slate-200/80 p-1 shadow-2xs backdrop-blur-sm">
+                  <div className="inline-flex shrink-0 rounded-full border border-slate-300/60 bg-slate-200/80 p-1 shadow-2xs backdrop-blur-sm">
                     <button
                       type="button"
                       onClick={() => setLeftTab("graficos")}
@@ -975,7 +1080,7 @@ export function CenariosComparatorModal({
                       }`}
                     >
                       <BarChart3 size={12} />
-                      <span>Gráficos & KPIs</span>
+                      <span>Gráficos</span>
                     </button>
                     <button
                       type="button"
@@ -987,7 +1092,7 @@ export function CenariosComparatorModal({
                       }`}
                     >
                       <TableIcon size={12} />
-                      <span>Tabela Detalhada</span>
+                      <span>Tabela</span>
                     </button>
                   </div>
                 </div>
@@ -1010,6 +1115,7 @@ export function CenariosComparatorModal({
                                 </span>
                                 <span className="text-[11px] font-medium text-slate-500">
                                   Perdas DaLA (30d) + Danos Físicos de Reposição
+                                  (sem residências)
                                 </span>
                               </div>
                             </div>
@@ -1067,187 +1173,56 @@ export function CenariosComparatorModal({
                         </div>
                       )}
 
-                      {/* 2. Grid de 4 KPIs Estratégicos */}
-                      <div className="grid grid-cols-2 gap-2.5">
-                        {/* Perdas Operacionais DaLA */}
-                        <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs">
-                          <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <TrendingDown
-                                size={13}
-                                className="text-cyan-700"
-                              />
-                              <span className="text-[11px] font-bold tracking-wide text-slate-800 uppercase">
-                                Perdas DaLA (30d)
-                              </span>
-                            </div>
-                            {metricsA && metricsB && (
-                              <DeltaBadge
-                                diff={metricsB.totalOp - metricsA.totalOp}
-                                pct={
-                                  metricsA.totalOp > 0
-                                    ? ((metricsB.totalOp - metricsA.totalOp) /
-                                        metricsA.totalOp) *
-                                      100
-                                    : 0
-                                }
-                              />
-                            )}
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 pt-1.5 text-center">
-                            <div>
-                              <span className="block truncate text-[11px] font-medium text-slate-400">
-                                Lado A
-                              </span>
-                              <span className="text-sm font-black text-slate-800">
-                                {metricsA ? fmtBRL(metricsA.totalOp) : "—"}
-                              </span>
-                            </div>
-                            <div className="border-l border-slate-100 pl-2">
-                              <span className="block truncate text-[11px] font-medium text-slate-400">
-                                Lado B
-                              </span>
-                              <span className="text-sm font-black text-cyan-800">
-                                {metricsB ? fmtBRL(metricsB.totalOp) : "—"}
-                              </span>
-                            </div>
-                          </div>
+                      {/* 2. KPIs por camada */}
+                      {metricsA && metricsB && (
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {renderKpi(
+                            "Perdas DaLA (30d)",
+                            <TrendingDown
+                              size={13}
+                              className="text-cyan-700"
+                            />,
+                            metricsA.totalOp,
+                            metricsB.totalOp,
+                            fmtBRL
+                          )}
+                          {renderKpi(
+                            "Danos Físicos (CUB)",
+                            <Waves size={13} className="text-blue-700" />,
+                            metricsA.totalFis,
+                            metricsB.totalFis,
+                            fmtBRL
+                          )}
+                          {renderKpi(
+                            "População Atingida",
+                            <Users size={13} className="text-indigo-700" />,
+                            metricsA.pop,
+                            metricsB.pop,
+                            (v) => `${compactoBr(v, 1)} hab`
+                          )}
+                          {renderKpi(
+                            "Área Inundada",
+                            <MapPin size={13} className="text-emerald-700" />,
+                            metricsA.area,
+                            metricsB.area,
+                            (v) => `${v.toFixed(1)} km²`
+                          )}
+                          {renderKpi(
+                            "Domicílios Atingidos",
+                            <House size={13} className="text-violet-700" />,
+                            metricsA.dom,
+                            metricsB.dom,
+                            (v) => v.toLocaleString("pt-BR")
+                          )}
+                          {renderKpi(
+                            "Dano Residencial (CEPAL)",
+                            <House size={13} className="text-violet-700" />,
+                            metricsA.danoRes,
+                            metricsB.danoRes,
+                            fmtBRL
+                          )}
                         </div>
-
-                        {/* Danos Físicos */}
-                        <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs">
-                          <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <Waves size={13} className="text-blue-700" />
-                              <span className="text-[11px] font-bold tracking-wide text-slate-800 uppercase">
-                                Danos Físicos (CUB)
-                              </span>
-                            </div>
-                            {metricsA && metricsB && (
-                              <DeltaBadge
-                                diff={metricsB.totalFis - metricsA.totalFis}
-                                pct={
-                                  metricsA.totalFis > 0
-                                    ? ((metricsB.totalFis - metricsA.totalFis) /
-                                        metricsA.totalFis) *
-                                      100
-                                    : 0
-                                }
-                              />
-                            )}
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 pt-1.5 text-center">
-                            <div>
-                              <span className="block truncate text-[11px] font-medium text-slate-400">
-                                Lado A
-                              </span>
-                              <span className="text-sm font-black text-slate-800">
-                                {metricsA ? fmtBRL(metricsA.totalFis) : "—"}
-                              </span>
-                            </div>
-                            <div className="border-l border-slate-100 pl-2">
-                              <span className="block truncate text-[11px] font-medium text-slate-400">
-                                Lado B
-                              </span>
-                              <span className="text-sm font-black text-blue-800">
-                                {metricsB ? fmtBRL(metricsB.totalFis) : "—"}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* População Atingida */}
-                        <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs">
-                          <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <Users size={13} className="text-indigo-700" />
-                              <span className="text-[11px] font-bold tracking-wide text-slate-800 uppercase">
-                                População Atingida
-                              </span>
-                            </div>
-                            {metricsA && metricsB && (
-                              <DeltaBadge
-                                diff={metricsB.pop - metricsA.pop}
-                                pct={
-                                  metricsA.pop > 0
-                                    ? ((metricsB.pop - metricsA.pop) /
-                                        metricsA.pop) *
-                                      100
-                                    : 0
-                                }
-                              />
-                            )}
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 pt-1.5 text-center">
-                            <div>
-                              <span className="block truncate text-[11px] font-medium text-slate-400">
-                                Lado A
-                              </span>
-                              <span className="text-sm font-black text-slate-800">
-                                {metricsA
-                                  ? `${compactoBr(metricsA.pop, 1)} hab`
-                                  : "—"}
-                              </span>
-                            </div>
-                            <div className="border-l border-slate-100 pl-2">
-                              <span className="block truncate text-[11px] font-medium text-slate-400">
-                                Lado B
-                              </span>
-                              <span className="text-sm font-black text-indigo-800">
-                                {metricsB
-                                  ? `${compactoBr(metricsB.pop, 1)} hab`
-                                  : "—"}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Área Inundada */}
-                        <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-xs">
-                          <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <MapPin size={13} className="text-emerald-700" />
-                              <span className="text-[11px] font-bold tracking-wide text-slate-800 uppercase">
-                                Área Inundada
-                              </span>
-                            </div>
-                            {metricsA && metricsB && (
-                              <DeltaBadge
-                                diff={metricsB.area - metricsA.area}
-                                pct={
-                                  metricsA.area > 0
-                                    ? ((metricsB.area - metricsA.area) /
-                                        metricsA.area) *
-                                      100
-                                    : 0
-                                }
-                              />
-                            )}
-                          </div>
-                          <div className="grid grid-cols-2 gap-2 pt-1.5 text-center">
-                            <div>
-                              <span className="block truncate text-[11px] font-medium text-slate-400">
-                                Lado A
-                              </span>
-                              <span className="text-sm font-black text-slate-800">
-                                {metricsA
-                                  ? `${metricsA.area.toFixed(1)} km²`
-                                  : "—"}
-                              </span>
-                            </div>
-                            <div className="border-l border-slate-100 pl-2">
-                              <span className="block truncate text-[11px] font-medium text-slate-400">
-                                Lado B
-                              </span>
-                              <span className="text-sm font-black text-emerald-800">
-                                {metricsB
-                                  ? `${metricsB.area.toFixed(1)} km²`
-                                  : "—"}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                      )}
 
                       {/* 3. Gráficos de Barras: Comparativo Financeiro */}
                       {metricsA && metricsB && (
@@ -1278,6 +1253,13 @@ export function CenariosComparatorModal({
                               <Waves size={13} />,
                               metricsA.totalFis,
                               metricsB.totalFis,
+                              true
+                            )}
+                            {renderVisualBar(
+                              "Dano Residencial (CEPAL)",
+                              <House size={13} />,
+                              metricsA.danoRes,
+                              metricsB.danoRes,
                               true
                             )}
                             {renderVisualBar(
@@ -1342,6 +1324,14 @@ export function CenariosComparatorModal({
                               <HeartPulse size={13} />,
                               metricsA.sauAtg,
                               metricsB.sauAtg,
+                              false,
+                              " un"
+                            )}
+                            {renderVisualBar(
+                              "Domicílios Atingidos",
+                              <House size={13} />,
+                              metricsA.dom,
+                              metricsB.dom,
                               false,
                               " un"
                             )}
@@ -1442,9 +1432,7 @@ export function CenariosComparatorModal({
                         className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 shadow-2xs transition-colors hover:bg-slate-100"
                       >
                         <TableIcon size={13} />
-                        <span>
-                          Ver Tabela Completa de Indicadores (12 Dimensões)
-                        </span>
+                        <span>Ver Tabela Completa de Indicadores</span>
                         <ArrowRight size={13} />
                       </button>
                     </>
@@ -1453,20 +1441,16 @@ export function CenariosComparatorModal({
                       {/* Tabela Detalhada Completa */}
                       <div className="mb-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
                         <div className="overflow-x-auto">
-                          <div className="min-w-[480px]">
-                            <div className="sticky top-0 z-10 grid grid-cols-12 gap-2 border-b border-slate-200 bg-slate-100 px-3 py-2 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
-                              <div className="col-span-4">
-                                Dimensão / Métrica
+                          <div className="min-w-[380px]">
+                            <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)_84px] gap-2 border-b border-slate-200 bg-slate-100 px-3 py-2 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
+                              <div>Dimensão / Métrica</div>
+                              <div className="text-right" title={currentLabelA}>
+                                Lado A
                               </div>
-                              <div className="col-span-3 text-right">
-                                Lado A ({currentLabelA})
+                              <div className="text-right" title={currentLabelB}>
+                                Lado B
                               </div>
-                              <div className="col-span-3 text-right">
-                                Lado B ({currentLabelB})
-                              </div>
-                              <div className="col-span-2 text-right">
-                                Diferença
-                              </div>
+                              <div className="text-right">Diferença</div>
                             </div>
 
                             {metricsA && metricsB && (
@@ -1546,6 +1530,24 @@ export function CenariosComparatorModal({
                                   true
                                 )}
 
+                                {/* Residências: dano à parte, fora do impacto combinado */}
+                                <div className="bg-slate-50 px-3 py-1 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                                  Residências (fora do impacto combinado)
+                                </div>
+                                {renderRow(
+                                  "Domicílios Atingidos",
+                                  <House size={12} />,
+                                  metricsA.dom,
+                                  metricsB.dom
+                                )}
+                                {renderRow(
+                                  "Dano Residencial (CEPAL)",
+                                  <House size={12} />,
+                                  metricsA.danoRes,
+                                  metricsB.danoRes,
+                                  true
+                                )}
+
                                 {/* Agricultura */}
                                 {(metricsA.agrPerdas > 0 ||
                                   metricsB.agrPerdas > 0) && (
@@ -1608,7 +1610,7 @@ export function CenariosComparatorModal({
               </div>
 
               {/* Coluna Direita: Mapa com Swipe (CompareReveal) */}
-              <div className="relative flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-xs lg:w-[52%] xl:w-[54%] 2xl:w-[56%]">
+              <div className="relative flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-xs lg:min-w-0 lg:flex-1">
                 <ScenarioCompareMap
                   municipio={selectedMun}
                   cenarioA={cenarioA}

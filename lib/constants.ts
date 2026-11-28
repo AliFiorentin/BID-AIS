@@ -155,6 +155,18 @@ export const CENARIOS_CONFIG: Record<string, string[]> = {
   ],
 }
 
+/** Cenários oferecidos no comparador. Em Rio Grande só as simulações entre si: a ADA segue no resto do Dashboard. */
+export const cenariosComparaveis = (mun: string): string[] =>
+  (CENARIOS_CONFIG[mun] ?? []).filter(
+    (c) => c !== COTAS_CENARIO && !(mun === "Rio Grande" && c === "Cenário ADA")
+  )
+
+/** Rótulo para os seletores estreitos do comparador: sem o prefixo comum às intervenções de Rio Grande. */
+export const cenarioLabelCurto = (cen: string): string =>
+  cenarioLabel(cen)
+    .replace(/^Simulação Maio 2024 – /, "")
+    .replace(/ \(Cota [^)]*\)$/, "")
+
 export const INFRAESTRUTURA_CONFIG: Record<string, string[]> = {
   "Porto Alegre": [
     "Eixos Logradouros",

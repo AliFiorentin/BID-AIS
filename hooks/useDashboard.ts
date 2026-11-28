@@ -25,6 +25,7 @@ import type {
   InfraPainelMetricas,
   PopupInfo,
 } from "@/hooks/dashboard/types"
+import type { SelecaoComparacao } from "@/components/map/ScenarioCompareMap"
 import { usePermalink } from "@/hooks/dashboard/usePermalink"
 import {
   lerEstadoDaURL,
@@ -95,7 +96,9 @@ export function useDashboard() {
   const [showPainelAnalise, setShowPainelAnalise] = useState<boolean>(true)
   const [showFiltros, setShowFiltros] = useState<boolean>(true)
   const [showComparador, setShowComparador] = useState<boolean>(false)
-  const [modoComparacaoMapa, setModoComparacaoMapa] = useState<boolean>(false)
+  // comparação em tela cheia: leva o município e a seleção feita no comparador
+  const [comparacaoTelaCheia, setComparacaoTelaCheia] =
+    useState<SelecaoComparacao | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
 
   // Abaixo de lg o painel de análise vira bottom sheet e nasce recolhido para o mapa ocupar a
@@ -500,8 +503,8 @@ export function useDashboard() {
     setShowFiltros,
     showComparador,
     setShowComparador,
-    modoComparacaoMapa,
-    setModoComparacaoMapa,
+    comparacaoTelaCheia,
+    setComparacaoTelaCheia,
     showMancha,
     setShowMancha,
     showLegenda,

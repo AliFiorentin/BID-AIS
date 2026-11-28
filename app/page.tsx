@@ -679,10 +679,17 @@ export default function Dashboard() {
 
       <AnalysisPanel dash={dash} />
 
-      {dash.modoComparacaoMapa && (
+      {dash.comparacaoTelaCheia && (
         <ScenarioCompareMap
-          municipio={dash.municipio}
-          onClose={() => dash.setModoComparacaoMapa(false)}
+          municipio={dash.comparacaoTelaCheia.municipio}
+          modo={dash.comparacaoTelaCheia.modo}
+          cenarioAInicial={dash.comparacaoTelaCheia.cenarioA}
+          cenarioBInicial={dash.comparacaoTelaCheia.cenarioB}
+          cotaAInicial={dash.comparacaoTelaCheia.cotaA}
+          cotaBInicial={dash.comparacaoTelaCheia.cotaB}
+          cotasList={dash.comparacaoTelaCheia.cotasList}
+          showPointsInicial={dash.comparacaoTelaCheia.showPoints}
+          onClose={() => dash.setComparacaoTelaCheia(null)}
           isFullScreen={true}
         />
       )}
@@ -691,7 +698,7 @@ export default function Dashboard() {
         isOpen={dash.showComparador}
         onClose={() => dash.setShowComparador(false)}
         municipioAtual={dash.municipio}
-        onOpenMapFullScreen={() => dash.setModoComparacaoMapa(true)}
+        onOpenMapFullScreen={dash.setComparacaoTelaCheia}
       />
     </main>
   )
