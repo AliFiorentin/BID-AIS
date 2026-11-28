@@ -1,13 +1,14 @@
 "use client"
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
-import Map, { Source, Layer, type MapRef, type ViewStateChangeEvent } from "react-map-gl/maplibre"
+import Map, {
+  Source,
+  Layer,
+  type MapRef,
+  type ViewStateChangeEvent,
+} from "react-map-gl/maplibre"
 import { CompareReveal } from "@/components/ui/compare-reveal"
-import {
-  CENARIOS_CONFIG,
-  MUNICIPIO_VIEW,
-  cenarioLabel,
-} from "@/lib/constants"
+import { CENARIOS_CONFIG, MUNICIPIO_VIEW, cenarioLabel } from "@/lib/constants"
 import { scenarioSlug, slugify } from "@/lib/geo-utils"
 import {
   Select,
@@ -56,7 +57,12 @@ interface MapSideProps {
 
 interface CotaMetaInfo {
   bounds: [number, number, number, number]
-  coordinates: [[number, number], [number, number], [number, number], [number, number]]
+  coordinates: [
+    [number, number],
+    [number, number],
+    [number, number],
+    [number, number],
+  ]
   width: number
   height: number
   cotas: number[]
@@ -75,8 +81,12 @@ async function getCotaRasterData(municipio: string) {
   const slug = slugify(municipio)
   if (cotaRasterCache.has(slug)) return cotaRasterCache.get(slug)!
   try {
-    const meta: CotaMetaInfo = await (await fetch(`/dados_convertidos/${slug}/cota_mapa.json`)).json()
-    const blob = await (await fetch(`/dados_convertidos/${slug}/cota_mapa.webp`)).blob()
+    const meta: CotaMetaInfo = await (
+      await fetch(`/dados_convertidos/${slug}/cota_mapa.json`)
+    ).json()
+    const blob = await (
+      await fetch(`/dados_convertidos/${slug}/cota_mapa.webp`)
+    ).blob()
     const bmp = await createImageBitmap(blob, { premultiplyAlpha: "none" })
     const canvas = document.createElement("canvas")
     canvas.width = meta.width
@@ -144,7 +154,9 @@ function renderCotaDataUrl(
   return dataUrl
 }
 
-async function fetchGeoJsonCached(url: string): Promise<GeoJSON.FeatureCollection | null> {
+async function fetchGeoJsonCached(
+  url: string
+): Promise<GeoJSON.FeatureCollection | null> {
   if (geojsonCache.has(url)) {
     return geojsonCache.get(url)!
   }
@@ -178,20 +190,29 @@ const MapSide = React.memo(function MapSide({
     const url = `/dados_convertidos/${slugify(municipio)}/cenarios/${scenarioSlug(municipio, cenario)}.geojson`
     return geojsonCache.get(url) ?? null
   })
-  const [eduPoints, setEduPoints] = useState<GeoJSON.FeatureCollection | null>(() => {
-    if (cota != null || !cenario || cenario === "(nenhum)" || !showPoints) return null
-    const url = `/dados_convertidos/${slugify(municipio)}/cenarios/educacao_ATINGIDOS_${scenarioSlug(municipio, cenario)}.geojson`
-    return geojsonCache.get(url) ?? null
-  })
-  const [sauPoints, setSauPoints] = useState<GeoJSON.FeatureCollection | null>(() => {
-    if (cota != null || !cenario || cenario === "(nenhum)" || !showPoints) return null
-    const url = `/dados_convertidos/${slugify(municipio)}/cenarios/saude_ATINGIDOS_${scenarioSlug(municipio, cenario)}.geojson`
-    return geojsonCache.get(url) ?? null
-  })
+  const [eduPoints, setEduPoints] = useState<GeoJSON.FeatureCollection | null>(
+    () => {
+      if (cota != null || !cenario || cenario === "(nenhum)" || !showPoints)
+        return null
+      const url = `/dados_convertidos/${slugify(municipio)}/cenarios/educacao_ATINGIDOS_${scenarioSlug(municipio, cenario)}.geojson`
+      return geojsonCache.get(url) ?? null
+    }
+  )
+  const [sauPoints, setSauPoints] = useState<GeoJSON.FeatureCollection | null>(
+    () => {
+      if (cota != null || !cenario || cenario === "(nenhum)" || !showPoints)
+        return null
+      const url = `/dados_convertidos/${slugify(municipio)}/cenarios/saude_ATINGIDOS_${scenarioSlug(municipio, cenario)}.geojson`
+      return geojsonCache.get(url) ?? null
+    }
+  )
 
   // Raster de Cota
   const [cotaDataUrl, setCotaDataUrl] = useState<string | null>(null)
-  const [cotaCoordinates, setCotaCoordinates] = useState<[[number, number], [number, number], [number, number], [number, number]] | null>(null)
+  const [cotaCoordinates, setCotaCoordinates] = useState<
+    | [[number, number], [number, number], [number, number], [number, number]]
+    | null
+  >(null)
 
   useEffect(() => {
     let isCancelled = false
@@ -210,11 +231,18 @@ const MapSide = React.memo(function MapSide({
       if (showPoints) {
         Promise.all([
           fetchGeoJsonCached(`/dados_convertidos/${munSlug}/cota_pontos.json`),
-          fetchGeoJsonCached(`/dados_convertidos/${munSlug}/educacao_BASE.geojson`),
-          fetchGeoJsonCached(`/dados_convertidos/${munSlug}/saude_BASE.geojson`),
+          fetchGeoJsonCached(
+            `/dados_convertidos/${munSlug}/educacao_BASE.geojson`
+          ),
+          fetchGeoJsonCached(
+            `/dados_convertidos/${munSlug}/saude_BASE.geojson`
+          ),
         ]).then(([cpJson, eduBase, sauBase]) => {
           if (isCancelled) return
-          const cp = cpJson as unknown as { cotas: number[]; idx: { educacao?: number[]; saude?: number[] } } | null
+          const cp = cpJson as unknown as {
+            cotas: number[]
+            idx: { educacao?: number[]; saude?: number[] }
+          } | null
           if (!cp?.cotas) return
 
           if (eduBase?.features && cp.idx.educacao) {
@@ -289,21 +317,27 @@ const MapSide = React.memo(function MapSide({
   }, [municipio, cenario, cota, color, showPoints])
 
   // Reposiciona a câmera do mapa para as coordenadas do município
-  const reposicionarCamera = useCallback((targetMap?: unknown) => {
-    const rawMap = targetMap ?? mapRef.current
-    if (!rawMap) return
-    const map = (typeof (rawMap as { getMap?: () => unknown }).getMap === "function"
-      ? (rawMap as { getMap: () => unknown }).getMap()
-      : rawMap) as { jumpTo?: (opts: unknown) => void }
-    if (!map || typeof map.jumpTo !== "function") return
-    const munConfig = MUNICIPIO_VIEW[municipio] ?? MUNICIPIO_VIEW["Porto Alegre"]
-    map.jumpTo({
-      center: munConfig.center,
-      zoom: munConfig.zoom,
-      bearing: 0,
-      pitch: 0,
-    })
-  }, [municipio, mapRef])
+  const reposicionarCamera = useCallback(
+    (targetMap?: unknown) => {
+      const rawMap = targetMap ?? mapRef.current
+      if (!rawMap) return
+      const map = (
+        typeof (rawMap as { getMap?: () => unknown }).getMap === "function"
+          ? (rawMap as { getMap: () => unknown }).getMap()
+          : rawMap
+      ) as { jumpTo?: (opts: unknown) => void }
+      if (!map || typeof map.jumpTo !== "function") return
+      const munConfig =
+        MUNICIPIO_VIEW[municipio] ?? MUNICIPIO_VIEW["Porto Alegre"]
+      map.jumpTo({
+        center: munConfig.center,
+        zoom: munConfig.zoom,
+        bearing: 0,
+        pitch: 0,
+      })
+    },
+    [municipio, mapRef]
+  )
 
   useEffect(() => {
     reposicionarCamera()
@@ -335,7 +369,11 @@ const MapSide = React.memo(function MapSide({
       >
         {/* Mancha por Cenário Hidrodinâmico (GeoJSON) */}
         {mancha && (
-          <Source id={`source-mancha-${safeColor}`} type="geojson" data={mancha}>
+          <Source
+            id={`source-mancha-${safeColor}`}
+            type="geojson"
+            data={mancha}
+          >
             <Layer
               id={`layer-mancha-fill-${safeColor}`}
               type="fill"
@@ -378,7 +416,11 @@ const MapSide = React.memo(function MapSide({
 
         {/* Escolas atingidas */}
         {showPoints && eduPoints && (
-          <Source id={`source-edu-${safeColor}`} type="geojson" data={eduPoints}>
+          <Source
+            id={`source-edu-${safeColor}`}
+            type="geojson"
+            data={eduPoints}
+          >
             <Layer
               id={`layer-edu-${safeColor}`}
               type="circle"
@@ -394,7 +436,11 @@ const MapSide = React.memo(function MapSide({
 
         {/* Unidades de saúde atingidas */}
         {showPoints && sauPoints && (
-          <Source id={`source-sau-${safeColor}`} type="geojson" data={sauPoints}>
+          <Source
+            id={`source-sau-${safeColor}`}
+            type="geojson"
+            data={sauPoints}
+          >
             <Layer
               id={`layer-sau-${safeColor}`}
               type="circle"
@@ -430,18 +476,21 @@ function ScenarioCompareMapInner({
   isFullScreen = true,
   showPoints: externalShowPoints,
 }: ScenarioCompareMapProps) {
-  const cenariosList = useMemo(() => CENARIOS_CONFIG[municipio] ?? [], [municipio])
+  const cenariosList = useMemo(
+    () => CENARIOS_CONFIG[municipio] ?? [],
+    [municipio]
+  )
 
   // Estado local usado somente se não fornecido pelo pai (ex: em modo tela cheia avulso)
   const [internalA, setInternalA] = useState<string>(
     cenarioAInicial && cenariosList.includes(cenarioAInicial)
       ? cenarioAInicial
-      : cenariosList[0] ?? ""
+      : (cenariosList[0] ?? "")
   )
   const [internalB, setInternalB] = useState<string>(
     cenarioBInicial && cenariosList.includes(cenarioBInicial)
       ? cenarioBInicial
-      : cenariosList[1] ?? cenariosList[0] ?? ""
+      : (cenariosList[1] ?? cenariosList[0] ?? "")
   )
 
   const effectiveCenarioA = cenarioA ?? internalA
@@ -458,7 +507,8 @@ function ScenarioCompareMapInner({
   }
 
   const [internalShowPoints, setInternalShowPoints] = useState(true)
-  const showPoints = externalShowPoints !== undefined ? externalShowPoints : internalShowPoints
+  const showPoints =
+    externalShowPoints !== undefined ? externalShowPoints : internalShowPoints
 
   // Sincronização direta de câmeras via refs WebGL (0 re-renders de React ao arrastar/zoom)
   const mapRefA = useRef<MapRef | null>(null)
@@ -466,7 +516,8 @@ function ScenarioCompareMapInner({
   const isSyncingRef = useRef(false)
 
   const initialViewState = useMemo(() => {
-    const munConfig = MUNICIPIO_VIEW[municipio] ?? MUNICIPIO_VIEW["Porto Alegre"]
+    const munConfig =
+      MUNICIPIO_VIEW[municipio] ?? MUNICIPIO_VIEW["Porto Alegre"]
     return {
       longitude: munConfig.center[0],
       latitude: munConfig.center[1],
@@ -517,10 +568,21 @@ function ScenarioCompareMapInner({
 
   // Recadastra a posição ao trocar município
   useEffect(() => {
-    const munConfig = MUNICIPIO_VIEW[municipio] ?? MUNICIPIO_VIEW["Porto Alegre"]
+    const munConfig =
+      MUNICIPIO_VIEW[municipio] ?? MUNICIPIO_VIEW["Porto Alegre"]
     const mover = () => {
-      mapRefA.current?.jumpTo({ center: munConfig.center, zoom: munConfig.zoom, bearing: 0, pitch: 0 })
-      mapRefB.current?.jumpTo({ center: munConfig.center, zoom: munConfig.zoom, bearing: 0, pitch: 0 })
+      mapRefA.current?.jumpTo({
+        center: munConfig.center,
+        zoom: munConfig.zoom,
+        bearing: 0,
+        pitch: 0,
+      })
+      mapRefB.current?.jumpTo({
+        center: munConfig.center,
+        zoom: munConfig.zoom,
+        bearing: 0,
+        pitch: 0,
+      })
     }
     mover()
     const t1 = setTimeout(mover, 80)
@@ -532,18 +594,22 @@ function ScenarioCompareMapInner({
   }, [municipio])
 
   const formatCotaDisplay = (c?: number | null) =>
-    c != null ? `Cota ${c.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} m` : ""
+    c != null
+      ? `Cota ${c.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} m`
+      : ""
 
   return (
     <div
       className={`relative h-full w-full overflow-hidden ${
-        isFullScreen ? "fixed inset-0 z-40 bg-slate-900" : "rounded-xl border border-slate-200"
+        isFullScreen
+          ? "fixed inset-0 z-40 bg-slate-900"
+          : "rounded-xl border border-slate-200"
       }`}
     >
       {/* ── BARRA FLUTUANTE SUPERIOR (Apenas no Modo Tela Cheia) ── */}
       {isFullScreen && (
-        <div className="absolute top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-slate-900/80 px-4 py-2.5 text-white shadow-2xl backdrop-blur-2xl border border-white/20">
-          <div className="flex items-center gap-3 flex-wrap">
+        <div className="absolute top-3 right-3 left-3 z-30 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/20 bg-slate-900/80 px-4 py-2.5 text-white shadow-2xl backdrop-blur-2xl">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 border-r border-white/20 pr-3">
               <Layers size={15} className="text-cyan-400" />
               <span className="text-xs font-black tracking-wide uppercase">
@@ -553,14 +619,16 @@ function ScenarioCompareMapInner({
 
             {/* Seletor Lado A (Esquerda / Azul) */}
             <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#055071] border border-white/50 shrink-0" />
-              <span className="text-[11px] font-bold text-white/70 uppercase">Lado A:</span>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/50 bg-[#055071]" />
+              <span className="text-[11px] font-bold text-white/70 uppercase">
+                Lado A:
+              </span>
               {modo === "cotas" ? (
                 <Select
                   value={cotaA != null ? String(cotaA) : ""}
                   onValueChange={(v) => onCotaAChange?.(parseFloat(v))}
                 >
-                  <SelectTrigger className="h-7 w-44 rounded-full bg-white/10 border-white/20 text-white text-xs font-semibold">
+                  <SelectTrigger className="h-7 w-44 rounded-full border-white/20 bg-white/10 text-xs font-semibold text-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -573,7 +641,7 @@ function ScenarioCompareMapInner({
                 </Select>
               ) : (
                 <Select value={effectiveCenarioA} onValueChange={handleSelectA}>
-                  <SelectTrigger className="h-7 w-44 rounded-full bg-white/10 border-white/20 text-white text-xs font-semibold">
+                  <SelectTrigger className="h-7 w-44 rounded-full border-white/20 bg-white/10 text-xs font-semibold text-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -589,14 +657,16 @@ function ScenarioCompareMapInner({
 
             {/* Seletor Lado B (Direita / Vermelho) */}
             <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#c9402e] border border-white/50 shrink-0" />
-              <span className="text-[11px] font-bold text-white/70 uppercase">Lado B:</span>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/50 bg-[#c9402e]" />
+              <span className="text-[11px] font-bold text-white/70 uppercase">
+                Lado B:
+              </span>
               {modo === "cotas" ? (
                 <Select
                   value={cotaB != null ? String(cotaB) : ""}
                   onValueChange={(v) => onCotaBChange?.(parseFloat(v))}
                 >
-                  <SelectTrigger className="h-7 w-44 rounded-full bg-white/10 border-white/20 text-white text-xs font-semibold">
+                  <SelectTrigger className="h-7 w-44 rounded-full border-white/20 bg-white/10 text-xs font-semibold text-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -609,7 +679,7 @@ function ScenarioCompareMapInner({
                 </Select>
               ) : (
                 <Select value={effectiveCenarioB} onValueChange={handleSelectB}>
-                  <SelectTrigger className="h-7 w-44 rounded-full bg-white/10 border-white/20 text-white text-xs font-semibold">
+                  <SelectTrigger className="h-7 w-44 rounded-full border-white/20 bg-white/10 text-xs font-semibold text-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -627,10 +697,10 @@ function ScenarioCompareMapInner({
             <button
               type="button"
               onClick={() => setInternalShowPoints(!showPoints)}
-              className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all active:scale-[0.97] ${
+              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-all active:scale-[0.97] ${
                 showPoints
-                  ? "bg-white/20 border-white/30 text-white shadow-xs"
-                  : "bg-white/5 border-white/10 text-white/60"
+                  ? "border-white/30 bg-white/20 text-white shadow-xs"
+                  : "border-white/10 bg-white/5 text-white/60"
               }`}
             >
               {showPoints ? "Ocultar Pontos" : "Exibir Pontos"}
@@ -643,7 +713,7 @@ function ScenarioCompareMapInner({
               type="button"
               onClick={onClose}
               aria-label="Fechar comparador de mapa"
-              className="flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold text-white transition-all active:scale-[0.97] border border-white/15"
+              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-white/20 active:scale-[0.97]"
             >
               <X size={14} />
               <span>Fechar Tela Cheia</span>
@@ -689,13 +759,16 @@ function ScenarioCompareMapInner({
         dragHandleOnly={true}
         defaultPosition={50}
         introSweep={true}
-        className="h-full w-full rounded-none border-0 aspect-auto"
+        className="aspect-auto h-full w-full rounded-none border-0"
       />
 
       {/* ── Dica de navegação inferior ── */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none rounded-full bg-slate-900/80 px-4 py-1.5 text-[11px] font-medium text-white/90 shadow-xl backdrop-blur-xl border border-white/20 flex items-center gap-1.5">
+      <div className="pointer-events-none absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/80 px-4 py-1.5 text-[11px] font-medium text-white/90 shadow-xl backdrop-blur-xl">
         <Info size={12} className="text-cyan-400" />
-        <span>Arraste o divisor central para revelar a diferença · Navegue no mapa com clique e arrasto</span>
+        <span>
+          Arraste o divisor central para revelar a diferença · Navegue no mapa
+          com clique e arrasto
+        </span>
       </div>
     </div>
   )

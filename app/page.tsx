@@ -607,7 +607,7 @@ export default function Dashboard() {
       {/* ── Aviso flutuante no mapa (Alinhado à direita no topo, sem sobrepor painéis/filtros) ── */}
       {avisoMancha && (
         <div
-          className="pointer-events-none absolute right-4 z-40 flex justify-end max-w-[calc(100vw-2rem)] transition-all duration-300 print:hidden"
+          className="pointer-events-none absolute right-4 z-40 flex max-w-[calc(100vw-2rem)] justify-end transition-all duration-300 print:hidden"
           style={{ top: (headerBottom ?? 60) + 10 }}
         >
           <div
@@ -623,7 +623,10 @@ export default function Dashboard() {
                   : "Aviso: "}
               </strong>
               <span>
-                {avisoMancha.replace(/^(Aviso(\s+de\s+Simula[cç][aã]o)?:\s*)/i, "")}
+                {avisoMancha.replace(
+                  /^(Aviso(\s+de\s+Simula[cç][aã]o)?:\s*)/i,
+                  ""
+                )}
               </span>
             </div>
             <button
