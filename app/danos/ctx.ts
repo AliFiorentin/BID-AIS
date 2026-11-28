@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import type {
-  CenarioDanos,
   DanosData,
   ClimadaData,
   CotaSetor,
@@ -13,7 +12,7 @@ import type {
 } from "./types"
 import { RP_ORDER, DIAS_OPCOES, scaleTo } from "./helpers"
 import type { DiasOpcao } from "./helpers"
-import { isIntervencaoRioGrande } from "@/lib/constants"
+import { CENARIOS_CONFIG } from "@/lib/constants"
 
 export interface DanosProps {
   dados: DanosData
@@ -34,13 +33,6 @@ export const MUNS_CLIMADA = [
   "Rio Grande",
 ]
 
-export const DEFAULT_CENARIOS_FISICOS: Record<string, string> = {
-  "Porto Alegre": "cenario_ada",
-  "Eldorado do Sul": "cenario_ada",
-  "Lajeado": "cenario_ada",
-  "Rio Grande": "cenario_ada",
-}
-
 export const CENARIO_FISICO_LABELS: Record<string, string> = {
   cenario_ada: "Cenário ADA (Maio 2024)",
   climada_evento_2024: "Simulação Climada Evento 2024",
@@ -53,9 +45,11 @@ export const CENARIO_FISICO_LABELS: Record<string, string> = {
   simulacao_maio_2024: "Simulação Maio 2024",
   cenario_maio_2024_50: "Simulação Maio 2024 + 50%",
   simulacao_maio_2024_50: "Simulação Maio 2024 + 50%",
-  simulacao_maio_2024_sem_intervencao: "Simulação Maio 2024 – Sem intervenção (Cota 2,62m)",
+  simulacao_maio_2024_sem_intervencao:
+    "Simulação Maio 2024 – Sem intervenção (Cota 2,62m)",
   simulacao_maio_2024_diques: "Simulação Maio 2024 – Diques",
-  simulacao_maio_2024_diques_barragens: "Simulação Maio 2024 – Diques + barragens",
+  simulacao_maio_2024_diques_barragens:
+    "Simulação Maio 2024 – Diques + barragens",
 }
 
 export function scaleCotaTo(
@@ -102,12 +96,12 @@ export function useDanosContext({
   const [munClimada, setMunClimada] = useState("Porto Alegre")
   const [visao, setVisao] = useState<"cenario" | "cota" | "rp">("cenario")
   const [cota, setCota] = useState("29.45")
-  const [cenarioFisico, setCenarioFisico] = useState<string>("cenario_ada")
 
   // Visão em Perdas Operacionais: "cenario" ou "cota" (novo!)
   const [visaoPerdas, setVisaoPerdas] = useState<"cenario" | "cota">("cenario")
   const [munPerdas, setMunPerdas] = useState<string>("Porto Alegre")
   const [cotaPerdas, setCotaPerdas] = useState<string>("")
+  // slug do cenário da visão "Por cenário" em Perdas (ex.: simulacao_27m)
 
   // Permalink: só o que difere do padrão vai para a URL
   const [urlLida, setUrlLida] = useState(false)
@@ -127,7 +121,8 @@ export function useDanosContext({
       setMunPerdas(m)
     }
     const v = p.get("visao")
-    if (v === "cenario" || v === "rp" || v === "cota") setVisao(v as "cenario" | "cota" | "rp")
+    if (v === "cenario" || v === "rp" || v === "cota")
+      setVisao(v as "cenario" | "cota" | "rp")
     const vp = p.get("visaoPerdas")
     if (vp === "cenario" || vp === "cota") setVisaoPerdas(vp)
     const r = p.get("rp")
@@ -137,8 +132,6 @@ export function useDanosContext({
       setCota(c)
       setCotaPerdas(c)
     }
-    const cf = p.get("cenarioFisico")
-    if (cf) setCenarioFisico(cf)
     setUrlLida(true)
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [climadaPA, cotasPorMun])
@@ -152,18 +145,28 @@ export function useDanosContext({
     }
     const clim = aba === "climada"
     def("dias", !clim && dias !== 30, String(dias))
-    def("mun", clim && munClimada !== "Porto Alegre", munClimada)
+    const mun = clim ? munClimada : munPerdas
+    def("mun", mun !== "Porto Alegre", mun)
     def("visao", clim && visao !== "cenario", visao)
     def("visaoPerdas", !clim && visaoPerdas !== "cenario", visaoPerdas)
     def("cota", cota !== "29.45", cota)
-    def("cenarioFisico", clim && cenarioFisico !== "cenario_ada", cenarioFisico)
     const qs = p.toString()
     window.history.replaceState(
       null,
       "",
       `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`
     )
-  }, [urlLida, aba, dias, munClimada, visao, visaoPerdas, rp, cota, cenarioFisico])
+  }, [
+    urlLida,
+    aba,
+    dias,
+    munClimada,
+    munPerdas,
+    visao,
+    visaoPerdas,
+    rp,
+    cota,
+  ])
 
   // ── Dados escalados (Danos Operacionais por Cenário) para a duração selecionada ──
   const dadosEscalados: DanosData = Object.fromEntries(
@@ -174,66 +177,6 @@ export function useDanosContext({
       ),
     ])
   )
-
-  const CENARIOS_VISAO_GERAL: Record<string, string> = {
-    "Eldorado do Sul": "Cenário ADA",
-    Lajeado: "Cenário ADA",
-    "Porto Alegre": "Cenário ADA",
-    "Rio Grande": "Cenário ADA",
-  }
-
-  const pioresCenarios = (["Porto Alegre", "Eldorado do Sul", "Lajeado", "Rio Grande"] as const)
-    .flatMap((mun) => {
-      const cens = dadosEscalados[mun]
-      if (!cens) return []
-      const cenarioFixo = CENARIOS_VISAO_GERAL[mun]
-      const entry =
-        cenarioFixo && (cens[cenarioFixo] ?? cens["Cenario ADA"])
-          ? ([cenarioFixo, cens[cenarioFixo] ?? cens["Cenario ADA"]!] as [string, CenarioDanos])
-          : Object.entries(cens).reduce((acc, cur) =>
-              cur[1].total > acc[1].total ? cur : acc
-            )
-      return [{ mun, cenNome: entry[0], cenVal: entry[1] }]
-    })
-
-  // Deduplica cenários preservando Cenário ADA e preferindo Simulação XXX
-  const todosCenarios = (["Porto Alegre", "Eldorado do Sul", "Lajeado", "Rio Grande"] as const).flatMap((mun) => {
-    const cens = dadosEscalados[mun]
-    if (!cens) return []
-    const keys = Object.keys(cens)
-    const deduped: { mun: string; cen: string; v: CenarioDanos }[] = []
-    const seen = new Set<string>()
-
-    // ADA primeiro
-    if (cens["Cenário ADA"] || cens["Cenario ADA"]) {
-      deduped.push({ mun, cen: "Cenário ADA", v: cens["Cenário ADA"] ?? cens["Cenario ADA"]! })
-      seen.add("ada")
-    }
-
-    for (const [cen, v] of Object.entries(cens)) {
-      if (cen.toLowerCase().includes("ada")) continue
-      // Cenários de intervenção de Rio Grande não entram neste gráfico geral (ficam na Seção 4 dedicada)
-      if (
-        isIntervencaoRioGrande(mun, cen) ||
-        cen.includes("Diques") ||
-        cen.includes("Sem intervenção") ||
-        cen.includes("intervencao")
-      ) {
-        continue
-      }
-      const isSim = cen.startsWith("Simulação ")
-      const norm = cen.replace(/^(Cen[aá]rio|Simula[cç][aã]o)\s+/, "").toLowerCase()
-      if (seen.has(norm)) continue
-      // Se não for Simulação, mas existe versão Simulação na lista, pula esta
-      if (!isSim && keys.some(k => k.startsWith("Simulação ") && k.toLowerCase().includes(norm))) {
-        continue
-      }
-      seen.add(norm)
-      deduped.push({ mun, cen, v })
-    }
-    return deduped
-  })
-  const maxTotalDala = Math.max(...todosCenarios.map((c) => c.v.total), 1)
 
   // ── Município ativo da aba Danos Físicos ──
   const climadaPorMun: Record<string, ClimadaData | null | undefined> = {
@@ -250,14 +193,22 @@ export function useDanosContext({
   )
   const munClimadaAtivo = munsClimada.includes(munClimada)
     ? munClimada
-    : munsClimada[0] ?? "Porto Alegre"
+    : (munsClimada[0] ?? "Porto Alegre")
 
   // Cenários Físicos disponíveis para o município ativo (Cenário ADA primeiro, e preferindo Simulação)
   const rawCenarios = Object.keys(dadosFisicosCenarios[munClimadaAtivo] ?? {})
   const filteredCenarios = rawCenarios.filter((k) => {
     if (k === "cenario_ada") return true
-    if (k.startsWith("cenario_") && rawCenarios.includes(k.replace("cenario_", "simulacao_"))) return false
-    if (k === "climada_evento_2024" && rawCenarios.includes("simulacao_climada_evento_2024")) return false
+    if (
+      k.startsWith("cenario_") &&
+      rawCenarios.includes(k.replace("cenario_", "simulacao_"))
+    )
+      return false
+    if (
+      k === "climada_evento_2024" &&
+      rawCenarios.includes("simulacao_climada_evento_2024")
+    )
+      return false
     // Rio Grande: simulacao_maio_2024 e simulacao_maio_2024_sem_intervencao representam a mesma
     // simulação hidrodinâmica de maio/2024 sem intervenção. Ocupa apenas a oficial completa.
     if (
@@ -286,22 +237,12 @@ export function useDanosContext({
       if (ia !== -1) return -1
       if (ib !== -1) return 1
     }
-    return a === "cenario_ada" ? -1 : b === "cenario_ada" ? 1 : a.localeCompare(b)
+    return a === "cenario_ada"
+      ? -1
+      : b === "cenario_ada"
+        ? 1
+        : a.localeCompare(b)
   })
-
-  // Se o cenário selecionado for o slug antigo simulacao_maio_2024, normaliza para simulacao_maio_2024_sem_intervencao
-  const cenarioFisicoNormalizado =
-    munClimadaAtivo === "Rio Grande" && cenarioFisico === "simulacao_maio_2024"
-      ? "simulacao_maio_2024_sem_intervencao"
-      : cenarioFisico
-
-  const cenarioFisicoAtivo = cenariosFisicosDisponiveis.includes(cenarioFisicoNormalizado)
-    ? cenarioFisicoNormalizado
-    : (DEFAULT_CENARIOS_FISICOS[munClimadaAtivo] ??
-      cenariosFisicosDisponiveis[0] ??
-      "")
-  const dadosCenarioFisico =
-    dadosFisicosCenarios[munClimadaAtivo]?.[cenarioFisicoAtivo]
 
   // Eldorado do Sul: só cota ou cenário (sem RP).
   const dadosClimada: ClimadaData | null =
@@ -329,7 +270,10 @@ export function useDanosContext({
       )
     : 0
   const exposicaoAtualClimada = atualClimada
-    ? climadaSetores.reduce((s, k) => s + atualClimada[k].exposicao_total_brl, 0)
+    ? climadaSetores.reduce(
+        (s, k) => s + atualClimada[k].exposicao_total_brl,
+        0
+      )
     : 0
   const maxTotalClimada =
     dadosClimada && rpsDisponiveis.length
@@ -401,7 +345,7 @@ export function useDanosContext({
   ].filter((m) => !!dadosPerdasCotas[m])
   const munPerdasAtivo = munsPerdas.includes(munPerdas)
     ? munPerdas
-    : munsPerdas[0] ?? "Porto Alegre"
+    : (munsPerdas[0] ?? "Porto Alegre")
 
   const cotasPerdasDisponiveis = dadosPerdasCotas[munPerdasAtivo]
     ? Object.keys(dadosPerdasCotas[munPerdasAtivo]).sort(
@@ -410,7 +354,7 @@ export function useDanosContext({
     : []
   const cotaPerdasAtiva = cotasPerdasDisponiveis.includes(cotaPerdas)
     ? cotaPerdas
-    : cotasPerdasDisponiveis[cotasPerdasDisponiveis.length - 1] ?? ""
+    : (cotasPerdasDisponiveis[cotasPerdasDisponiveis.length - 1] ?? "")
 
   // Cotas de perdas escaladas pelo tempo de paralisação (dias)
   const cotasPerdasMunEscaladas: Record<string, PerdasOperacionaisCota> =
@@ -422,8 +366,13 @@ export function useDanosContext({
     )
   const cotaPerdasAtualEscalada = cotasPerdasMunEscaladas[cotaPerdasAtiva]
 
+  // Cenários de perdas do município, na ordem do painel (a página mostra todos).
+  const cenariosPerdas = (CENARIOS_CONFIG[munPerdasAtivo] ?? []).filter(
+    (c) => !!dados[munPerdasAtivo]?.[c]
+  )
+
   return {
-    CENARIOS_VISAO_GERAL,
+    cenariosPerdas,
     aba,
     atualClimada,
     atualCota,
@@ -451,12 +400,10 @@ export function useDanosContext({
     foraRasterTotal,
     maxTotalClimada,
     maxTotalCota,
-    maxTotalDala,
     medidasMun,
     munClimada,
     munClimadaAtivo,
     munsClimada,
-    pioresCenarios,
     rp,
     rpAtivo,
     rpsDisponiveis,
@@ -467,17 +414,12 @@ export function useDanosContext({
     setMunClimada,
     setRp,
     setVisao,
-    todosCenarios,
     totalAtualClimada,
     totalCota,
     totalRp10,
     visao,
-    // Novos campos para Cenários em Danos Físicos:
-    cenarioFisico,
-    cenarioFisicoAtivo,
+    // Cenários em Danos Físicos (a página mostra todos):
     cenariosFisicosDisponiveis,
-    dadosCenarioFisico,
-    setCenarioFisico,
     // Novos campos para Cotas em Perdas Operacionais:
     visaoPerdas,
     setVisaoPerdas,

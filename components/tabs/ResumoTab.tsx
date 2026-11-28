@@ -7,7 +7,7 @@ import {
   HeartPulse,
   Stethoscope,
   Wrench,
-  DollarSign,
+  House,
   Sprout,
   Map,
 } from "lucide-react"
@@ -27,7 +27,13 @@ import {
   AREA_VISAO_GERAL_LABEL,
   AREA_VISAO_GERAL_CENARIO,
 } from "@/lib/constants"
-import { compactoBr, scenarioSlug, findCenarioData } from "@/lib/geo-utils"
+import {
+  compactoBr,
+  scenarioSlug,
+  findCenarioData,
+  paginaDanos,
+} from "@/lib/geo-utils"
+import { resultadoAtivo } from "@/lib/residencias"
 import type { DashboardState } from "@/hooks/useDashboard"
 
 const PANEL_HDR = {
@@ -36,6 +42,7 @@ const PANEL_HDR = {
 const COR_AGRICULTURA = "#6B8E23"
 const COR_AREA = "#0891b2"
 const COR_TRILHA = "#e2e8f0"
+const COR_RESIDENCIAS = "#4a3aa7"
 
 // Tamanhos fixos (padrão CIEX): o ajuste à altura da tela é feito só pelo
 // <FitHeight>, que encolhe o bloco inteiro quando não cabe. Antes os cards
@@ -70,6 +77,9 @@ interface Props {
     | "allMunInfraStats"
     | "areaData"
     | "areaCotaKm2"
+    | "residencias"
+    | "cotasAtivo"
+    | "nCotasAtingidas"
   >
 }
 
@@ -84,6 +94,7 @@ function MiniStatCard({
   sufixo,
   casas = 0,
   infoKey,
+  indisponivel = false,
 }: {
   icon: React.ReactNode
   titulo: string
@@ -95,8 +106,10 @@ function MiniStatCard({
   sufixo?: string
   casas?: number
   infoKey?: string
+  /** Sem dado para mostrar: travessão no lugar de zero. */
+  indisponivel?: boolean
 }) {
-  const pct = base > 0 ? (atingido / base) * 100 : 0
+  const pct = !indisponivel && base > 0 ? (atingido / base) * 100 : 0
   const valor = mostraImpacto ? atingido : base
   const fmt = (n: number) =>
     `${prefixo ?? ""}${compactoBr(n, casas)}${sufixo ?? ""}`
@@ -156,9 +169,16 @@ function MiniStatCard({
             className="mt-0.5 leading-tight font-black whitespace-nowrap tabular-nums"
             style={{ color: C.dark, fontSize: FONT_VALOR }}
           >
-            {fmt(valor)}
+            {indisponivel ? "—" : fmt(valor)}
           </div>
-          {mostraImpacto ? (
+          {indisponivel ? (
+            <div
+              className="mt-0.5 leading-tight"
+              style={{ color: C.muted, fontSize: FONT_LABEL }}
+            >
+              sem dados
+            </div>
+          ) : mostraImpacto ? (
             <div
               className="mt-0.5 leading-tight tabular-nums"
               style={{ color: C.muted, fontSize: FONT_LABEL }}
@@ -203,7 +223,17 @@ export function ResumoTab({ dash }: Props) {
     allMunInfraStats,
     areaData,
     areaCotaKm2,
+    residencias,
+    cotasAtivo,
+    nCotasAtingidas,
   } = dash
+
+  const residenciasAgora = resultadoAtivo(residencias.resumos, {
+    isVisaoGeral: municipio === "Visão Geral RS",
+    cenario,
+    mostraImpacto,
+    cota: { ativo: cotasAtivo, k: nCotasAtingidas },
+  })
 
   const somaValores = (rec: Record<string, number> | undefined) =>
     Object.values(rec ?? {}).reduce((s, v) => s + v, 0)
@@ -325,15 +355,17 @@ export function ResumoTab({ dash }: Props) {
             infoKey="empresas_vab"
           />
           <MiniStatCard
-            icon={<DollarSign strokeWidth={2.5} className="h-[45%] w-[45%]" />}
-            titulo="Massa Salarial (mensal)"
-            cor={COLORS.empresas}
-            atingido={metricasEmp.impacto.massa}
-            base={metricasEmp.base.massa}
+            icon={<House strokeWidth={2.5} className="h-[45%] w-[45%]" />}
+            titulo="Residências"
+            cor={COR_RESIDENCIAS}
+            atingido={residenciasAgora.resultado?.domicilios ?? 0}
+            base={residenciasAgora.total.domicilios}
             mostraImpacto={mostraImpacto}
-            prefixo="R$ "
-            casas={1}
-            infoKey="massa_salarial"
+            infoKey="residencias"
+            indisponivel={
+              residenciasAgora.total.domicilios === 0 ||
+              (mostraImpacto && !residenciasAgora.resultado)
+            }
           />
           <MiniStatCard
             icon={
@@ -503,7 +535,7 @@ export function ResumoTab({ dash }: Props) {
         >
           Resumo das principais métricas por camada — veja detalhes em{" "}
           <Link
-            href="/perdas-operacionais"
+            href={paginaDanos("/perdas-operacionais", municipio)}
             className="font-semibold underline hover:no-underline"
             style={{ color: C.primary }}
           >
@@ -511,7 +543,7 @@ export function ResumoTab({ dash }: Props) {
           </Link>
           ,{" "}
           <Link
-            href="/danos-fisicos"
+            href={paginaDanos("/danos-fisicos", municipio)}
             className="font-semibold underline hover:no-underline"
             style={{ color: C.primary }}
           >

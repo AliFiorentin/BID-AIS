@@ -59,7 +59,7 @@ export function DanosClient(props: DanosProps) {
         nota={
           isPerdas
             ? "Metodologia DaLA (CEPAL/BID) · RAIS 2023 · DataSUS/CNES · INEP 2024 · MapBiomas Col. 10"
-            : "4 municípios avaliados · Porto Alegre, Lajeado, Eldorado do Sul e Rio Grande"
+            : `Município: ${munClimadaAtivo}`
         }
       />
       <DanosToolbar ctx={ctx} />

@@ -10,6 +10,7 @@ import {
   Wrench,
   Sprout,
   Users,
+  House,
   TrendingDown,
   Waves,
   BookOpen,
@@ -120,6 +121,15 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
       label: "Educação",
       icon: <GraduationCap size={11} strokeWidth={2.5} />,
     },
+    ...(isVisaoGeral
+      ? []
+      : [
+          {
+            id: "Residências",
+            label: "Residências",
+            icon: <House size={11} strokeWidth={2.5} />,
+          },
+        ]),
     ...(isVisaoGeral || AGRI_BOUNDS[municipio]
       ? [
           {
@@ -156,7 +166,7 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
         onClick={reiniciar}
         title="Reiniciar seleções e voltar para a Visão Geral"
         aria-label="Reiniciar seleções e voltar para a Visão Geral"
-        className="flex shrink-0 items-center gap-2.5 border-r border-t-0 border-b-0 border-l-0 text-left cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 select-none appearance-none bg-transparent p-0 m-0 transition-none active:outline-none"
+        className="m-0 flex shrink-0 cursor-pointer appearance-none items-center gap-2.5 border-t-0 border-r border-b-0 border-l-0 bg-transparent p-0 text-left transition-none outline-none select-none focus:ring-0 focus:outline-none focus-visible:ring-0 focus-visible:outline-none active:outline-none"
         style={{
           borderColor: "rgba(255,255,255,0.2)",
           paddingRight: "var(--section-gap)",
@@ -192,20 +202,20 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
       {/* Perdas Operacionais / Danos Físicos / Metodologia — empurram o resto para a direita (mr-auto) */}
       <div className="grid shrink-0 grid-cols-2 gap-0.5 max-[1999px]:flex max-[1999px]:flex-row max-[1999px]:gap-1 min-[1260px]:mr-auto">
         <Link
-          href="/perdas-operacionais"
+          href="/perdas"
           className={NAV_LINK_CLASS}
           style={NAV_LINK_STYLE}
-          title="Ver perdas operacionais (DaLA)"
+          title="Ver visão geral de perdas operacionais"
         >
           <TrendingDown size={11} strokeWidth={2.5} />
           <span className="min-[2000px]:hidden">Perdas</span>
           <span className="max-[1999px]:hidden">Perdas Operacionais</span>
         </Link>
         <Link
-          href="/danos-fisicos"
+          href="/danos"
           className={NAV_LINK_CLASS}
           style={NAV_LINK_STYLE}
-          title="Ver danos físicos (exposição e CLIMADA)"
+          title="Ver visão geral de danos físicos"
         >
           <Waves size={11} strokeWidth={2.5} />
           <span className="min-[2000px]:hidden">Danos</span>
@@ -254,7 +264,10 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="start" sideOffset={4}>
-            <SelectItem value="Visão Geral RS" className="font-bold text-[#055071]">
+            <SelectItem
+              value="Visão Geral RS"
+              className="font-bold text-[#055071]"
+            >
               Visão Geral
             </SelectItem>
             {MUNICIPIOS.map((m) => (
@@ -309,7 +322,7 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
               type="button"
               onClick={reiniciar}
               aria-label="Reiniciar seleções"
-              className="active-press hover-lift flex items-center justify-center rounded-lg border border-white/20 text-white/90 hover:bg-white/15 active:scale-[0.95] transition-all duration-150 focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:outline-none"
+              className="active-press hover-lift flex items-center justify-center rounded-lg border border-white/20 text-white/90 transition-all duration-150 hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:outline-none active:scale-[0.95]"
               style={{
                 backgroundColor: C.field,
                 height: "var(--select-h)",
@@ -342,7 +355,7 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
                 <button
                   onClick={() => toggleCamada(id)}
                   aria-pressed={ativo}
-                  className={`active-press hover-lift flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap active:scale-[0.96] transition-all duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none max-[1259px]:w-full ${ativo ? "border-[#b3cdd8] bg-white text-[#055071] shadow-xs" : "border-white/20 text-white/90 hover:bg-white/15"}`}
+                  className={`active-press hover-lift flex shrink-0 items-center justify-center gap-1 rounded-full border font-semibold whitespace-nowrap transition-all duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-[0.96] max-[1259px]:w-full ${ativo ? "border-[#b3cdd8] bg-white text-[#055071] shadow-xs" : "border-white/20 text-white/90 hover:bg-white/15"}`}
                   style={{
                     fontSize: "var(--btn-size)",
                     height: "var(--btn-h)",
@@ -365,7 +378,7 @@ export function DashboardHeader({ dash }: DashboardHeaderProps) {
             <DropdownMenu>
               <DropdownMenuTrigger
                 disabled={isVisaoGeral || !possuiInfra}
-                className={`active-press hover-lift flex shrink-0 items-center justify-center gap-1.5 rounded-full border font-semibold whitespace-nowrap active:scale-[0.96] transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 max-[1259px]:w-full ${infraAtivo ? "border-[#b3cdd8] bg-white text-[#055071] shadow-xs" : "border-white/20 text-white/90 hover:bg-white/15"}`}
+                className={`active-press hover-lift flex shrink-0 items-center justify-center gap-1.5 rounded-full border font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50 max-[1259px]:w-full ${infraAtivo ? "border-[#b3cdd8] bg-white text-[#055071] shadow-xs" : "border-white/20 text-white/90 hover:bg-white/15"}`}
                 style={{
                   fontSize: "var(--btn-size)",
                   height: "var(--btn-h)",

@@ -102,9 +102,9 @@ export const INFRA_TAMANHOS_MB: Record<string, number> = {
 // como uma única categoria em vez de listar 2-3 linhas parecidas lado a lado.
 // A chave é o rótulo canônico exibido; a lista inclui a própria chave.
 export const INFRA_GRUPOS_VISAO_GERAL: Record<string, string[]> = {
-  "Logradouros": ["Logradouros", "Eixos Logradouros"],
+  Logradouros: ["Logradouros", "Eixos Logradouros"],
   "Iluminação Pública": ["Iluminação Pública", "Poste"],
-  "Quadras": ["Quadras", "Quarteirões"],
+  Quadras: ["Quadras", "Quarteirões"],
 }
 
 // ── Municípios / Cenários / Vistas ───────────────────────────────────────────
@@ -119,7 +119,12 @@ export const MUNICIPIOS = [
 // avançando cota a cota (slider/play) e o painel mostra os valores da cota atual
 // (pipeline/climada_cota_mapa.py e climada_cota_detalhe.py). Só municípios com rasters por cota.
 export const COTAS_CENARIO = "Todas as cotas"
-export const COTAS_MUNICIPIOS = ["Lajeado", "Porto Alegre", "Eldorado do Sul", "Rio Grande"]
+export const COTAS_MUNICIPIOS = [
+  "Lajeado",
+  "Porto Alegre",
+  "Eldorado do Sul",
+  "Rio Grande",
+]
 
 /** Fonte institucional dos modelos e rasters hidrométricos por cota */
 export const FONTE_COTAS: Record<string, "IPH" | "CIEX"> = {
@@ -135,7 +140,11 @@ export const fonteCotas = (mun: string): "IPH" | "CIEX" =>
 export const CENARIOS_CONFIG: Record<string, string[]> = {
   "Eldorado do Sul": ["Cenário ADA", COTAS_CENARIO],
   Lajeado: ["Cenário ADA", "Simulação 27m", "Simulação 30m", COTAS_CENARIO],
-  "Porto Alegre": ["Cenário ADA", "Simulação Climada Evento 2024", COTAS_CENARIO],
+  "Porto Alegre": [
+    "Cenário ADA",
+    "Simulação Climada Evento 2024",
+    COTAS_CENARIO,
+  ],
   "Rio Grande": [
     "Cenário ADA",
     "Simulação Maio 2024 – Sem intervenção",
@@ -145,6 +154,18 @@ export const CENARIOS_CONFIG: Record<string, string[]> = {
     COTAS_CENARIO,
   ],
 }
+
+/** Cenários oferecidos no comparador. Em Rio Grande só as simulações entre si: a ADA segue no resto do Dashboard. */
+export const cenariosComparaveis = (mun: string): string[] =>
+  (CENARIOS_CONFIG[mun] ?? []).filter(
+    (c) => c !== COTAS_CENARIO && !(mun === "Rio Grande" && c === "Cenário ADA")
+  )
+
+/** Rótulo para os seletores estreitos do comparador: sem o prefixo comum às intervenções de Rio Grande. */
+export const cenarioLabelCurto = (cen: string): string =>
+  cenarioLabel(cen)
+    .replace(/^Simulação Maio 2024 – /, "")
+    .replace(/ \(Cota [^)]*\)$/, "")
 
 export const INFRAESTRUTURA_CONFIG: Record<string, string[]> = {
   "Porto Alegre": [
@@ -185,10 +206,30 @@ export const MUNICIPIO_VIEW: Record<
   { center: [number, number]; zoom: number; pitch?: number; bearing?: number }
 > = {
   "Visão Geral RS": { center: [-52.51632, -30.40681], zoom: 6.13 },
-  "Eldorado do Sul": { center: [-51.33511, -30.00367], zoom: 11.57, pitch: 0, bearing: 0 },
-  Lajeado: { center: [-51.95678, -29.45013], zoom: 12.57, pitch: 0, bearing: 0 },
-  "Porto Alegre": { center: [-51.21824, -30.04355], zoom: 12.56, pitch: 0, bearing: 0 },
-  "Rio Grande": { center: [-52.09554, -32.03596], zoom: 12.83, pitch: 0, bearing: 0 },
+  "Eldorado do Sul": {
+    center: [-51.33511, -30.00367],
+    zoom: 11.57,
+    pitch: 0,
+    bearing: 0,
+  },
+  Lajeado: {
+    center: [-51.95678, -29.45013],
+    zoom: 12.57,
+    pitch: 0,
+    bearing: 0,
+  },
+  "Porto Alegre": {
+    center: [-51.21824, -30.04355],
+    zoom: 12.56,
+    pitch: 0,
+    bearing: 0,
+  },
+  "Rio Grande": {
+    center: [-52.09554, -32.03596],
+    zoom: 12.83,
+    pitch: 0,
+    bearing: 0,
+  },
 }
 
 // ── Agricultura ──────────────────────────────────────────────────────────────
@@ -333,12 +374,16 @@ const CENARIO_DISPLAY_LABEL: Record<string, string> = {
   "Cenário 30m": "Simulação 30m",
   "Cenário Maio 2024": "Simulação Maio 2024",
   "Cenário Maio 2024 + 50%": "Simulação Maio 2024 + 50%",
-  "Simulação Maio 2024 – Sem intervenção": "Simulação Maio 2024 – Sem intervenção (Cota 2,62m)",
-  "Simulação de Maio de 2024 – Sem intervenção": "Simulação Maio 2024 – Sem intervenção (Cota 2,62m)",
+  "Simulação Maio 2024 – Sem intervenção":
+    "Simulação Maio 2024 – Sem intervenção (Cota 2,62m)",
+  "Simulação de Maio de 2024 – Sem intervenção":
+    "Simulação Maio 2024 – Sem intervenção (Cota 2,62m)",
   "Simulação Maio 2024 – Diques": "Simulação Maio 2024 – Diques",
   "Simulação de Maio de 2024 – Diques": "Simulação Maio 2024 – Diques",
-  "Simulação Maio 2024 – Diques + barragens": "Simulação Maio 2024 – Diques + barragens",
-  "Simulação de Maio de 2024 – Diques + barragens": "Simulação Maio 2024 – Diques + barragens",
+  "Simulação Maio 2024 – Diques + barragens":
+    "Simulação Maio 2024 – Diques + barragens",
+  "Simulação de Maio de 2024 – Diques + barragens":
+    "Simulação Maio 2024 – Diques + barragens",
 }
 export const cenarioLabel = (cen: string): string => {
   if (cen === "Cenário ADA" || cen === "Cenario ADA") return "Cenário ADA"
@@ -366,18 +411,32 @@ export const AREA_VISAO_GERAL_CENARIO = "ADA Estadual"
 // (ver pipeline/climada_risco_prototipo.py) -- os outros 3 só têm polígono de
 // extensão da mancha (atingido sim/não), sem lâmina d'água por ponto.
 export const DANO_FISICO_MUNICIPIO = "Porto Alegre"
-export const DANO_FISICO_RPS = ["RP10", "RP20", "RP50", "RP75", "RP100", "RP200", "RP500"] as const
+export const DANO_FISICO_RPS = [
+  "RP10",
+  "RP20",
+  "RP50",
+  "RP75",
+  "RP100",
+  "RP200",
+  "RP500",
+] as const
 
 // Rampa de cor por "% do valor de reposição destruído" (0-100), usada no
 // circle-color (interpolate) da camada -- do cinza (sem dano) ao vermelho
 // escuro (destruição quase total), mesma leitura de calor das demais camadas.
 export const DANO_FISICO_COLOR_STOPS: (string | number)[] = [
-  0, "#cbd5e1",
-  5, "#93c5fd",
-  20, "#fbbf24",
-  50, "#f97316",
-  80, "#dc2626",
-  100, "#7f1d1d",
+  0,
+  "#cbd5e1",
+  5,
+  "#93c5fd",
+  20,
+  "#fbbf24",
+  50,
+  "#f97316",
+  80,
+  "#dc2626",
+  100,
+  "#7f1d1d",
 ]
 
 // ── Mancha por Duração (CLIMADA, evento real maio/2024) ─────────────────────
@@ -398,8 +457,8 @@ export const ALTURA_SIMULACAO_RIO_GRANDE = {
   coords: [
     [-52.204013, -32.023926], // NW
     [-52.071023, -32.023926], // NE
-    [-52.071023, -32.1052],   // SE
-    [-52.204013, -32.1052],   // SW
+    [-52.071023, -32.1052], // SE
+    [-52.204013, -32.1052], // SW
   ] as [[number, number], [number, number], [number, number], [number, number]],
   legenda: [
     { label: "10–44 cm", cor: "#b8a1d9" },
