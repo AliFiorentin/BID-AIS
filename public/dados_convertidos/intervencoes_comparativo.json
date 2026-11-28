@@ -22,7 +22,7 @@
           "vinculos": 25348,
           "massa_salarial": 94126183.4,
           "escolas": 81,
-          "matriculas": 22334,
+          "matriculas": 20039,
           "unidades_saude": 256,
           "patrimonio": 53,
           "logradouros": 373,
@@ -30,9 +30,9 @@
           "terrenos": 12310,
           "agricultura_ha": 0.0,
           "cobertura_ha": 187.737,
-          "perdas_total": 462414339.77,
+          "perdas_total": 456575026.69,
           "perdas_empresas": 402162431.96,
-          "perdas_educacao": 56825803.24,
+          "perdas_educacao": 50986490.16,
           "perdas_saude": 3426104.57,
           "perdas_agricultura": 0,
           "perdas_dias_efetivos": 60,
@@ -58,7 +58,7 @@
           "vinculos": 2620,
           "massa_salarial": 7894313.64,
           "escolas": 15,
-          "matriculas": 6105,
+          "matriculas": 5689,
           "unidades_saude": 30,
           "patrimonio": 11,
           "logradouros": 232,
@@ -66,9 +66,9 @@
           "terrenos": 4769,
           "agricultura_ha": 0.0,
           "cobertura_ha": 151.2497,
-          "perdas_total": 51380960.41,
+          "perdas_total": 50322505.39,
           "perdas_empresas": 35838492.61,
-          "perdas_educacao": 15533336.12,
+          "perdas_educacao": 14474881.1,
           "perdas_saude": 9131.69,
           "perdas_agricultura": 0,
           "perdas_dias_efetivos": 60,
@@ -94,7 +94,7 @@
           "vinculos": 2618,
           "massa_salarial": 7890920.91,
           "escolas": 15,
-          "matriculas": 6105,
+          "matriculas": 5689,
           "unidades_saude": 29,
           "patrimonio": 9,
           "logradouros": 229,
@@ -102,9 +102,9 @@
           "terrenos": 4606,
           "agricultura_ha": 0.0,
           "cobertura_ha": 150.249,
-          "perdas_total": 51365504.27,
+          "perdas_total": 50307049.25,
           "perdas_empresas": 35823036.47,
-          "perdas_educacao": 15533336.12,
+          "perdas_educacao": 14474881.1,
           "perdas_saude": 9131.69,
           "perdas_agricultura": 0,
           "perdas_dias_efetivos": 60,
@@ -142,8 +142,8 @@
             "pct": 0.814815
           },
           "matriculas": {
-            "valor": 16229,
-            "pct": 0.72665
+            "valor": 14350,
+            "pct": 0.716104
           },
           "unidades_saude": {
             "valor": 226,
@@ -174,16 +174,16 @@
             "pct": 0.194353
           },
           "perdas_total": {
-            "valor": 411033379.36,
-            "pct": 0.888885
+            "valor": 406252521.3,
+            "pct": 0.889783
           },
           "perdas_empresas": {
             "valor": 366323939.35,
             "pct": 0.910886
           },
           "perdas_educacao": {
-            "valor": 41292467.12,
-            "pct": 0.72665
+            "valor": 36511609.06,
+            "pct": 0.716104
           },
           "perdas_saude": {
             "valor": 3416972.88,
@@ -240,8 +240,8 @@
             "pct": 0.814815
           },
           "matriculas": {
-            "valor": 16229,
-            "pct": 0.72665
+            "valor": 14350,
+            "pct": 0.716104
           },
           "unidades_saude": {
             "valor": 227,
@@ -272,16 +272,16 @@
             "pct": 0.199684
           },
           "perdas_total": {
-            "valor": 411048835.5,
-            "pct": 0.888919
+            "valor": 406267977.44,
+            "pct": 0.889816
           },
           "perdas_empresas": {
             "valor": 366339395.49,
             "pct": 0.910924
           },
           "perdas_educacao": {
-            "valor": 41292467.12,
-            "pct": 0.72665
+            "valor": 36511609.06,
+            "pct": 0.716104
           },
           "perdas_saude": {
             "valor": 3416972.88,
