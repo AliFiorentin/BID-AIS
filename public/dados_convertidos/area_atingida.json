@@ -104,6 +104,18 @@
       "Simulação Maio 2024 + 50%": {
         "area_atingida_km2": 59.66,
         "pct_atingida": 2.2
+      },
+      "Simulação Maio 2024 – Sem intervenção": {
+        "area_atingida_km2": 7.36,
+        "pct_atingida": 0.3
+      },
+      "Simulação Maio 2024 – Diques": {
+        "area_atingida_km2": 3.62,
+        "pct_atingida": 0.1
+      },
+      "Simulação Maio 2024 – Diques + barragens": {
+        "area_atingida_km2": 3.56,
+        "pct_atingida": 0.1
       }
     }
   },
