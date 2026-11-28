@@ -3527,7 +3527,7 @@ export function MetodologiaContent({
                 <RefItem
                   href="https://www.cepal.org/pt-br/publicacoes/81035-avaliacao-efeitos-impactos-inundacoes-rio-grande-sul-novembro-2024"
                   label="CEPAL (nov/2024): Avaliação dos Efeitos e Impactos das Inundações no Rio Grande do Sul"
-                  desc="Avaliação oficial DaLA das enchentes RS 2024: R$ 88,9 bi em danos e perdas. Referência metodológica para a curva de recuperação linear e parâmetros de interrupção."
+                  desc="Avaliação oficial DaLA das enchentes RS 2024: R$ 88,9 bi em danos e perdas. Referência metodológica para a curva de recuperação linear e parâmetros de interrupção. Os Quadros 28 e 31 (moradias afetadas e dano em estrutura e bens domésticos) são a base do dano residencial (Seção 6A)."
                 />
                 <RefItem
                   href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais.html"
@@ -3561,6 +3561,11 @@ export function MetodologiaContent({
                   href="https://datasus.saude.gov.br/acesso-a-informacao/producao-ambulatorial-sia-sus"
                   label="SIA/SUS: Produção Ambulatorial (DataSUS, jan–jul/2024)"
                   desc="Boletim de Produção Ambulatorial (BPA) por estabelecimento CNES: base para estimativa da perda de produção ambulatorial durante a interrupção."
+                />
+                <RefItem
+                  href="https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/"
+                  label="IBGE: CNEFE, Cadastro Nacional de Endereços para Fins Estatísticos (Censo Demográfico 2022)"
+                  desc="Endereços com coordenadas do Censo 2022, filtrados para a espécie domicílio particular. Base para contar os domicílios atingidos por cenário e por cota (Seção 6A)."
                 />
                 <RefItem
                   href="https://nominatim.org"
