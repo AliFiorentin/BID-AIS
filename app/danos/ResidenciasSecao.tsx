@@ -51,8 +51,7 @@ export function ResidenciasSecao({ municipio }: { municipio: string }) {
                   ativo: false,
                   k: 0,
                 })
-                if (!r)
-                  return [cenarioLabel(cen), "—", "—", "—", "—", "—", "—"]
+                if (!r) return [cenarioLabel(cen), "—", "—", "—", "—", "—", "—"]
                 return [
                   cenarioLabel(cen),
                   fmtN(r.domicilios),

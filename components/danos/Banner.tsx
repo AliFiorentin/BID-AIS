@@ -28,7 +28,7 @@ export function Banner({
   const linkNav =
     "active-press hover-lift flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold text-white/95 transition-all duration-150 hover:bg-white/20 hover:border-white/35 active:scale-[0.97] shadow-xs"
   return (
-    <header className="bg-gradient-to-br from-[#055071] via-[#075d83] to-[#0a6e9a] px-6 py-10 text-white print:py-5 border-b border-white/10 shadow-lg">
+    <header className="border-b border-white/10 bg-gradient-to-br from-[#055071] via-[#075d83] to-[#0a6e9a] px-6 py-10 text-white shadow-lg print:py-5">
       <div className="mx-auto flex max-w-[1440px] items-start justify-between gap-6">
         <div className="min-w-0">
           <div className="mb-5 flex items-center gap-2 print:hidden">
@@ -63,10 +63,10 @@ export function Banner({
                 key={id}
                 href={href}
                 aria-current={ativa === id ? "page" : undefined}
-                className={`active-press hover-lift rounded-full border px-4 py-1.5 text-xs font-semibold active:scale-[0.97] transition-all duration-150 ${
+                className={`active-press hover-lift rounded-full border px-4 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.97] ${
                   ativa === id
-                    ? "bg-white text-[#055071] border-white shadow-sm"
-                    : "bg-white/10 text-white/90 border-white/20 hover:bg-white/20 hover:border-white/35"
+                    ? "border-white bg-white text-[#055071] shadow-sm"
+                    : "border-white/20 bg-white/10 text-white/90 hover:border-white/35 hover:bg-white/20"
                 }`}
               >
                 {rotulo}

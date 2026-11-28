@@ -111,19 +111,19 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
                 <div className="hidden w-px self-stretch bg-slate-200 sm:block" />
 
                 {cotasPerdasDisponiveis.length > 0 && (
-                  <div className="flex items-center gap-1.5 overflow-x-auto max-w-[340px]">
+                  <div className="flex max-w-[340px] items-center gap-1.5 overflow-x-auto">
                     <span
-                      className="text-[11px] font-black tracking-wider uppercase shrink-0"
+                      className="shrink-0 text-[11px] font-black tracking-wider uppercase"
                       style={{ color: PRIMARY }}
                     >
                       Cota
                     </span>
-                    <div className="flex gap-1 items-center">
+                    <div className="flex items-center gap-1">
                       {cotasPerdasDisponiveis.map((c) => (
                         <button
                           key={c}
                           onClick={() => setCotaPerdas(c)}
-                          className={`rounded-full border px-2 py-0.5 text-[11px] font-bold transition-all duration-150 shrink-0 ${
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-all duration-150 ${
                             cotaPerdasAtiva === c
                               ? "border-[#055071] bg-[#055071] text-white shadow-sm"
                               : "border-slate-200 bg-white text-slate-600 hover:border-[#055071] hover:text-[#055071]"
@@ -132,8 +132,11 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
                           {c.replace(".", ",")}m
                         </button>
                       ))}
-                      <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-500 shrink-0 ml-1">
-                        Fonte: <strong className="text-[#055071]">{munPerdasAtivo === "Rio Grande" ? "CIEX" : "IPH"}</strong>
+                      <span className="ml-1 shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                        Fonte:{" "}
+                        <strong className="text-[#055071]">
+                          {munPerdasAtivo === "Rio Grande" ? "CIEX" : "IPH"}
+                        </strong>
                       </span>
                     </div>
                   </div>
@@ -247,7 +250,7 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
             {/* Sub-seletor baseado na visão ativa */}
             {visao === "cenario" ? (
               cenariosFisicosDisponiveis.length > 0 && (
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span
                     className="text-[11px] font-black tracking-wider uppercase"
                     style={{ color: PRIMARY }}
@@ -293,8 +296,11 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
                       {c.replace(".", ",")}
                     </button>
                   ))}
-                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-500 shrink-0 ml-1">
-                    Fonte: <strong className="text-[#055071]">{munClimadaAtivo === "Rio Grande" ? "CIEX" : "IPH"}</strong>
+                  <span className="ml-1 shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                    Fonte:{" "}
+                    <strong className="text-[#055071]">
+                      {munClimadaAtivo === "Rio Grande" ? "CIEX" : "IPH"}
+                    </strong>
                   </span>
                 </div>
               </>
@@ -333,12 +339,15 @@ export function DanosToolbar({ ctx }: { ctx: DanosCtx }) {
 
         {/* Badge indicando simulação quando ativo */}
         {((aba === "dala" && visaoPerdas === "cota") ||
-          (aba === "climada" && (visao === "cota" || visao === "rp" || cenarioFisicoAtivo !== "cenario_ada"))) && (
+          (aba === "climada" &&
+            (visao === "cota" ||
+              visao === "rp" ||
+              cenarioFisicoAtivo !== "cenario_ada"))) && (
           <div
             className="ml-auto hidden items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50/90 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 shadow-xs lg:flex"
             title="Cenário ou cota computacional modelado numericamente"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />
             <span>Simulação Numérica</span>
           </div>
         )}

@@ -87,7 +87,7 @@ export function DanosIndice({ ctx }: { ctx: DanosCtx }) {
               <li key={href}>
                 <a
                   href={href}
-                  className="block py-1 px-1.5 rounded-lg text-[11px] leading-snug font-medium text-[#055071] transition-all hover:bg-slate-100/70 active:scale-[0.98]"
+                  className="block rounded-lg px-1.5 py-1 text-[11px] leading-snug font-medium text-[#055071] transition-all hover:bg-slate-100/70 active:scale-[0.98]"
                 >
                   {label}
                 </a>

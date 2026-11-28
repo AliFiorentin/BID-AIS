@@ -42,7 +42,7 @@ export function DetalhePorCategoria({
       {itens.map(([l, v, sub]) => (
         <div
           key={l}
-          className="rounded-2xl border border-white/80 bg-white/90 backdrop-blur-md px-4 py-3.5 shadow-xs hover-lift apple-interactive transition-all"
+          className="hover-lift apple-interactive rounded-2xl border border-white/80 bg-white/90 px-4 py-3.5 shadow-xs backdrop-blur-md transition-all"
         >
           <p className="text-[11px] font-black tracking-wider text-[#2f6a83] uppercase">
             {l}

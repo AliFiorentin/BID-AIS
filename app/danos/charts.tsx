@@ -66,7 +66,9 @@ function linhasMunicipio(mun: string): string[] {
 
 /** Rótulo curto do cenário quebrado em até 2 linhas para nunca truncar "+ 50%" ou "UNU/EHS". */
 function linhasCenario(cen: string): string[] {
-  const limpo = cenarioLabel(cen).replace(/^Cenário\s*/i, "").trim()
+  const limpo = cenarioLabel(cen)
+    .replace(/^Cenário\s*/i, "")
+    .trim()
   if (limpo.length <= 11) return [limpo]
   if (limpo.includes(" + ")) {
     const [a, b] = limpo.split(" + ")

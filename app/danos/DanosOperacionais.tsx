@@ -162,121 +162,133 @@ export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
         <DiasBadge dias={dias} />
         <Note type="info">{AVISO_MAIO_2024_MAIS_50}</Note>
 
-        {(["Porto Alegre", "Eldorado do Sul", "Lajeado", "Rio Grande"] as const).map((mun) => {
+        {(
+          ["Porto Alegre", "Eldorado do Sul", "Lajeado", "Rio Grande"] as const
+        ).map((mun) => {
           const cens = dadosEscalados[mun]
           if (!cens) return null
           const sortedCens = Object.entries(cens).sort(([a], [b]) =>
-            a.toLowerCase().includes("ada") ? -1 : b.toLowerCase().includes("ada") ? 1 : a.localeCompare(b)
+            a.toLowerCase().includes("ada")
+              ? -1
+              : b.toLowerCase().includes("ada")
+                ? 1
+                : a.localeCompare(b)
           )
           return (
-          <div key={mun} className="mt-6">
-            <div className="mb-3 flex items-center gap-2">
-              <div
-                className="h-3 w-3 shrink-0 rounded-sm"
-                style={{ backgroundColor: MUN_COLORS[mun] ?? "#055071" }}
-              />
-              <h3 className="text-base font-black text-slate-800">{mun}</h3>
-            </div>
-
-            <div
-              className="grid gap-4"
-              style={{
-                gridTemplateColumns: `repeat(${Math.min(sortedCens.length, 2)}, 1fr)`,
-              }}
-            >
-              {sortedCens.map(([cen, v]) => {
-                const isSimulacao = !cen.toLowerCase().includes("ada")
-                return (
+            <div key={mun} className="mt-6">
+              <div className="mb-3 flex items-center gap-2">
                 <div
-                  key={cen}
-                  className="hover-lift overflow-hidden rounded-2xl border border-[#b3cdd8]/70 bg-white shadow-xs"
-                >
-                  <div className="flex items-baseline justify-between border-b border-[#b3cdd8] bg-[#f0f7fa] px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <p className="text-[11px] font-black tracking-wide text-[#055071] uppercase">
-                        {cenarioLabel(cen)}
-                      </p>
-                      {isSimulacao && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200" title="Modelagem computacional / simulação numérica">
-                          Simulação
-                        </span>
-                      )}
-                    </div>
-                    <p
-                      className="font-mono text-[11px] text-slate-600"
-                      title="f = fator de interrupção: fração do ano em que a atividade ficou parada (dias efetivos ÷ 365)."
+                  className="h-3 w-3 shrink-0 rounded-sm"
+                  style={{ backgroundColor: MUN_COLORS[mun] ?? "#055071" }}
+                />
+                <h3 className="text-base font-black text-slate-800">{mun}</h3>
+              </div>
+
+              <div
+                className="grid gap-4"
+                style={{
+                  gridTemplateColumns: `repeat(${Math.min(sortedCens.length, 2)}, 1fr)`,
+                }}
+              >
+                {sortedCens.map(([cen, v]) => {
+                  const isSimulacao = !cen.toLowerCase().includes("ada")
+                  return (
+                    <div
+                      key={cen}
+                      className="hover-lift overflow-hidden rounded-2xl border border-[#b3cdd8]/70 bg-white shadow-xs"
                     >
-                      {dias} dias ef. · f = {v.f_interrup.toFixed(4)}
-                    </p>
-                  </div>
-                  <div className="px-4 pt-3 pb-4">
-                    <p className="mb-3 text-xl font-black text-slate-800">
-                      {fmtBRL(v.total)}
-                    </p>
-                    <CompositionBar v={v} />
-                    {/* Breakdown com barras horizontais */}
-                    <div className="mt-3 space-y-2">
-                      {(
-                        [
-                          {
-                            label: "Empresas (VAB)",
-                            value: v.empresas_vab,
-                            color: COMP_COLORS.empresas,
-                          },
-                          {
-                            label: "Educação",
-                            value:
-                              v.educacao_perdas + v.educacao_custo_adicional,
-                            color: COMP_COLORS.educacao,
-                          },
-                          {
-                            label: "Saúde (SUS)",
-                            value: v.saude_producao,
-                            color: COMP_COLORS.saude,
-                          },
-                          {
-                            label: "Agricultura",
-                            value: v.agricultura_perdas,
-                            color: COMP_COLORS.agricultura,
-                          },
-                        ] as const
-                      ).map(({ label, value, color }) => (
-                        <div key={label}>
-                          <div className="mb-0.5 flex justify-between text-[11px]">
-                            <div className="flex items-center gap-1">
-                              <div
-                                className="h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: color }}
-                              />
-                              <span className="text-slate-600">{label}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-slate-700">
-                                {fmtBRL(value)}
-                              </span>
-                              <span className="w-8 text-right text-slate-600">
-                                {pct(value, v.total)}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-[#e8f4f8]">
-                            <div
-                              className="h-full rounded-full transition-all duration-500"
-                              style={{
-                                width: pct(value, v.total),
-                                backgroundColor: color,
-                              }}
-                            />
-                          </div>
+                      <div className="flex items-baseline justify-between border-b border-[#b3cdd8] bg-[#f0f7fa] px-4 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <p className="text-[11px] font-black tracking-wide text-[#055071] uppercase">
+                            {cenarioLabel(cen)}
+                          </p>
+                          {isSimulacao && (
+                            <span
+                              className="rounded border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800"
+                              title="Modelagem computacional / simulação numérica"
+                            >
+                              Simulação
+                            </span>
+                          )}
                         </div>
-                      ))}
+                        <p
+                          className="font-mono text-[11px] text-slate-600"
+                          title="f = fator de interrupção: fração do ano em que a atividade ficou parada (dias efetivos ÷ 365)."
+                        >
+                          {dias} dias ef. · f = {v.f_interrup.toFixed(4)}
+                        </p>
+                      </div>
+                      <div className="px-4 pt-3 pb-4">
+                        <p className="mb-3 text-xl font-black text-slate-800">
+                          {fmtBRL(v.total)}
+                        </p>
+                        <CompositionBar v={v} />
+                        {/* Breakdown com barras horizontais */}
+                        <div className="mt-3 space-y-2">
+                          {(
+                            [
+                              {
+                                label: "Empresas (VAB)",
+                                value: v.empresas_vab,
+                                color: COMP_COLORS.empresas,
+                              },
+                              {
+                                label: "Educação",
+                                value:
+                                  v.educacao_perdas +
+                                  v.educacao_custo_adicional,
+                                color: COMP_COLORS.educacao,
+                              },
+                              {
+                                label: "Saúde (SUS)",
+                                value: v.saude_producao,
+                                color: COMP_COLORS.saude,
+                              },
+                              {
+                                label: "Agricultura",
+                                value: v.agricultura_perdas,
+                                color: COMP_COLORS.agricultura,
+                              },
+                            ] as const
+                          ).map(({ label, value, color }) => (
+                            <div key={label}>
+                              <div className="mb-0.5 flex justify-between text-[11px]">
+                                <div className="flex items-center gap-1">
+                                  <div
+                                    className="h-1.5 w-1.5 rounded-full"
+                                    style={{ backgroundColor: color }}
+                                  />
+                                  <span className="text-slate-600">
+                                    {label}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-bold text-slate-700">
+                                    {fmtBRL(value)}
+                                  </span>
+                                  <span className="w-8 text-right text-slate-600">
+                                    {pct(value, v.total)}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-[#e8f4f8]">
+                                <div
+                                  className="h-full rounded-full transition-all duration-500"
+                                  style={{
+                                    width: pct(value, v.total),
+                                    backgroundColor: color,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-                )
-              })}
+                  )
+                })}
+              </div>
             </div>
-          </div>
           )
         })}
       </Section>
@@ -309,7 +321,9 @@ export function DanosOperacionais({ ctx }: { ctx: DanosCtx }) {
         </div>
 
         {/* Tabelas por município */}
-        {(["Porto Alegre", "Eldorado do Sul", "Lajeado", "Rio Grande"] as const).map((mun) => {
+        {(
+          ["Porto Alegre", "Eldorado do Sul", "Lajeado", "Rio Grande"] as const
+        ).map((mun) => {
           const cens = dados[mun]
           if (!cens) return null
           const cenPadrao = CENARIOS_VISAO_GERAL[mun]

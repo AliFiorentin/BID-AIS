@@ -82,7 +82,7 @@ function Moldura({
   children: React.ReactNode
 }) {
   return (
-    <figure className="mt-3 rounded-2xl border border-white/80 bg-white/90 backdrop-blur-md p-5 shadow-xs hover-lift apple-interactive transition-all">
+    <figure className="hover-lift apple-interactive mt-3 rounded-2xl border border-white/80 bg-white/90 p-5 shadow-xs backdrop-blur-md transition-all">
       <figcaption className="mb-2 text-[11px] font-black tracking-wide text-[#055071] uppercase">
         {titulo}
       </figcaption>
@@ -202,9 +202,7 @@ export function GraficoLinhas({
       ? `${v.toFixed(1).replace(/\.0$/, "").replace(".", ",")}%`
       : `${v.toFixed(0)}%`
   const fmtValorPct = (v: number) =>
-    v > 0 && v < 10
-      ? `${v.toFixed(1).replace(".", ",")}%`
-      : `${v.toFixed(0)}%`
+    v > 0 && v < 10 ? `${v.toFixed(1).replace(".", ",")}%` : `${v.toFixed(0)}%`
 
   // Anticolisão vertical para os rótulos à direita da última cota
   const finais = series

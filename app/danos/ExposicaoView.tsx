@@ -82,26 +82,27 @@ export function ExposicaoView({
         <p>
           Esta página apresenta <strong>o que fica sob a água</strong> em cada
           cota do rio ou lagoa e quanto vale, em reais, esse patrimônio em risco
-          no município de {mun}. A série de cotas avaliadas varia de {vc(cotaMin)}{" "}
-          a {vc(cotaMax)} m{semProf ? " (onde a última representa o pico de 21/05/2024)" : ""}.
+          no município de {mun}. A série de cotas avaliadas varia de{" "}
+          {vc(cotaMin)} a {vc(cotaMax)} m
+          {semProf ? " (onde a última representa o pico de 21/05/2024)" : ""}.
         </p>
 
         <Note type="warning">
           <strong>Este indicador é exposição, não dano.</strong> Sem curva de
           dano (JRC) não há como converter a profundidade da água em fração
-          destruída, e não há perda observada para calibrar em {mun}. Por isso o painel
-          mostra o <strong>valor exposto atingido</strong>: o valor de reposição
-          de tudo o que fica sob água. Ele é o <strong>teto</strong> do dano
-          (equivale a perda total de tudo que molha), não uma estimativa dele, e{" "}
-          <strong>não deve ser somado</strong> às{" "}
+          destruída, e não há perda observada para calibrar em {mun}. Por isso o
+          painel mostra o <strong>valor exposto atingido</strong>: o valor de
+          reposição de tudo o que fica sob água. Ele é o <strong>teto</strong>{" "}
+          do dano (equivale a perda total de tudo que molha), não uma estimativa
+          dele, e <strong>não deve ser somado</strong> às{" "}
           <Link
             href="/perdas-operacionais"
             className="font-bold underline underline-offset-2"
           >
             Perdas Operacionais (DaLA)
           </Link>
-          , que medem outra coisa: a produção e os serviços interrompidos durante
-          e após o evento
+          , que medem outra coisa: a produção e os serviços interrompidos
+          durante e após o evento
           {mun !== "Porto Alegre" &&
             "; também não se compara ao dano físico de Porto Alegre"}
           . As limitações detalhadas por cenário, metodologia e município estão
@@ -117,7 +118,20 @@ export function ExposicaoView({
 
         {mun === "Porto Alegre" && (
           <Note type="warning">
-            <strong>Importante — Premissa do modelo por cota de Porto Alegre:</strong> A série hidrodinâmica por cota do Guaíba (1,75 a 6,00 m) modela a topografia considerando o sistema de proteção (Muro da Mauá, diques e comportas) operante, o que restringe o alagamento na simulação às ilhas e faixa ribeirinha desprotegida (444 empresas atingidas no pico, R$ 379 Mi). No entanto, no evento real de maio/2024 (Cenário ADA), com o colapso e vazamento de comportas e casas de bombas, a mancha observada atingiu <strong>8.692 empresas e R$ 10,43 Bilhões</strong> de patrimônio exposto. Para a estimativa oficial de dano físico calculada com curvas de vulnerabilidade (MDD), consulte a aba <strong>CLIMADA (RP)</strong> (R$ 1,65 Bi a R$ 2,06 Bi).
+            <strong>
+              Importante — Premissa do modelo por cota de Porto Alegre:
+            </strong>{" "}
+            A série hidrodinâmica por cota do Guaíba (1,75 a 6,00 m) modela a
+            topografia considerando o sistema de proteção (Muro da Mauá, diques
+            e comportas) operante, o que restringe o alagamento na simulação às
+            ilhas e faixa ribeirinha desprotegida (444 empresas atingidas no
+            pico, R$ 379 Mi). No entanto, no evento real de maio/2024 (Cenário
+            ADA), com o colapso e vazamento de comportas e casas de bombas, a
+            mancha observada atingiu{" "}
+            <strong>8.692 empresas e R$ 10,43 Bilhões</strong> de patrimônio
+            exposto. Para a estimativa oficial de dano físico calculada com
+            curvas de vulnerabilidade (MDD), consulte a aba{" "}
+            <strong>CLIMADA (RP)</strong> (R$ 1,65 Bi a R$ 2,06 Bi).
           </Note>
         )}
 
@@ -153,10 +167,10 @@ export function ExposicaoView({
             </li>
             <li>
               <strong>Ordem de grandeza, não precisão:</strong> muitos
-              estabelecimentos compartilham a mesma coordenada cadastral, então o
-              valor sobe em degraus (cada pilha entra de uma vez), e o valor de
-              reposição é estimado. Use os números para comparar cotas e setores,
-              não como perda financeira a ser ressarcida.
+              estabelecimentos compartilham a mesma coordenada cadastral, então
+              o valor sobe em degraus (cada pilha entra de uma vez), e o valor
+              de reposição é estimado. Use os números para comparar cotas e
+              setores, não como perda financeira a ser ressarcida.
             </li>
           </ul>
         </div>

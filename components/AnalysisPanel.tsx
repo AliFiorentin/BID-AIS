@@ -125,7 +125,8 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
   }, [cotasAtivo])
 
   const isIntervencao = isIntervencaoRioGrande(municipio, cenario)
-  const isIntervencaoComObra = isIntervencao && !cenario.includes("Sem intervenção")
+  const isIntervencaoComObra =
+    isIntervencao && !cenario.includes("Sem intervenção")
 
   React.useEffect(() => {
     if (isIntervencaoComObra) {
@@ -148,9 +149,7 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
         return {
           pop_atingida: atg,
           pct_atingida:
-            popMunData.pop_total > 0
-              ? (100 * atg) / popMunData.pop_total
-              : 0,
+            popMunData.pop_total > 0 ? (100 * atg) / popMunData.pop_total : 0,
         }
       }
       const fallback = findCenarioData(popMunData.cenarios, cenario)
@@ -211,22 +210,27 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
                   <button
                     onClick={() => mostrarAvisoMancha(avisoDoCenario(cenario))}
                     title="Sobre o cenário de inundação"
-                    className="active-press hover-lift flex h-6 w-6 items-center justify-center rounded-full bg-slate-200/80 text-slate-700 hover:bg-slate-300 active:scale-[0.95] transition-all"
+                    className="active-press hover-lift flex h-6 w-6 items-center justify-center rounded-full bg-slate-200/80 text-slate-700 transition-all hover:bg-slate-300 active:scale-[0.95]"
                   >
                     <Info size={12} strokeWidth={2.5} />
                   </button>
                 )}
                 <button
                   onClick={() => setShowPainelAnalise(false)}
-                  className="active-press hover-lift flex h-6 items-center gap-1 rounded-full border border-slate-200/80 bg-white/80 px-2.5 text-[11px] font-bold text-slate-700 hover:bg-white active:scale-[0.96] transition-all"
+                  className="active-press hover-lift flex h-6 items-center gap-1 rounded-full border border-slate-200/80 bg-white/80 px-2.5 text-[11px] font-bold text-slate-700 transition-all hover:bg-white active:scale-[0.96]"
                 >
                   <EyeOff size={10} strokeWidth={2.5} />
                   Ocultar
                 </button>
               </div>
             </h2>
-            <p className="mt-0.5 text-xs leading-tight" style={{ color: C.muted }}>
-              <strong style={{ color: C.primary }}>{isVisaoGeral ? "Visão Geral" : municipio}</strong>
+            <p
+              className="mt-0.5 text-xs leading-tight"
+              style={{ color: C.muted }}
+            >
+              <strong style={{ color: C.primary }}>
+                {isVisaoGeral ? "Visão Geral" : municipio}
+              </strong>
               {(mostraImpacto || cotasAtivo) &&
                 (isVisaoGeral
                   ? " · 4 municípios · Cenário ADA"
@@ -361,7 +365,12 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
                             <span className="text-[11px] leading-none font-bold tracking-wider text-purple-500 uppercase">
                               Pop. Total
                             </span>
-                            <MetricInfoPopover metricKey="populacao" title="População Residente" corIcone="#a855f7" iconSize={10} />
+                            <MetricInfoPopover
+                              metricKey="populacao"
+                              title="População Residente"
+                              corIcone="#a855f7"
+                              iconSize={10}
+                            />
                           </div>
                           <div className="flex items-baseline gap-0.5">
                             <span className="text-xs font-black text-purple-800 tabular-nums">
@@ -574,7 +583,7 @@ export function AnalysisPanel({ dash }: AnalysisPanelProps) {
       {!showPainelAnalise && (
         <button
           onClick={() => setShowPainelAnalise(true)}
-          className="active-press hover-lift absolute left-4 z-20 flex h-9 items-center gap-2 rounded-full px-4 text-xs font-bold shadow-2xl active:scale-[0.97] transition-all duration-150 print:hidden"
+          className="active-press hover-lift absolute left-4 z-20 flex h-9 items-center gap-2 rounded-full px-4 text-xs font-bold shadow-2xl transition-all duration-150 active:scale-[0.97] print:hidden"
           style={{
             top: headerBottom,
             ...glassStyle(0.8),
