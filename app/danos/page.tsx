@@ -15,9 +15,9 @@ export default async function DanosPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const params = await searchParams
-  // links antigos
+  // links antigos (/climada e /danos?aba=climada) abrem direto no CLIMADA (RP)
   if (params.aba === "climada") {
-    redirect("/danos-fisicos")
+    redirect("/danos-fisicos?mun=Porto+Alegre&visao=rp")
   }
   return <VisaoGeralDanos tipo="fisicos" />
 }

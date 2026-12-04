@@ -2,11 +2,14 @@ import { readFileSync } from "fs"
 import { join } from "path"
 import Link from "next/link"
 import {
+  ArrowRight,
   Building2,
   GraduationCap,
   HeartPulse,
   House,
+  ShieldCheck,
   Sigma,
+  TrendingUp,
   Users,
   Waves,
   Wheat,
@@ -24,7 +27,7 @@ import {
 } from "@/lib/geo-utils"
 import type { ResidenciasResumo } from "@/lib/residencias"
 import { Section, SubTitle, DataTable, Note } from "./ui"
-import { fmtBRL, fmtHa, fmtN, pct, scaleTo } from "./helpers"
+import { fmtBRL, fmtHa, fmtN, pct, RP_ANOS, RP_ORDER, scaleTo } from "./helpers"
 import { getDanosPageData } from "./get-data"
 import { SeletorCenario } from "./SeletorCenario"
 import { BarrasHorizontais } from "./BarrasHorizontais"
@@ -380,6 +383,24 @@ export function VisaoGeralDanos({ tipo }: { tipo: TipoDanos }) {
   }))
   const totais = somar(ada.map((a) => a.valores))
   const principal = c.colunas.find((col) => col.id === c.principal)!
+  const pageData = tipo === "fisicos" ? getDanosPageData() : null
+  const dadosClimada = pageData?.dadosClimada ?? null
+  const dadosMedidas = pageData?.dadosMedidas ?? {}
+  const climadaRps = dadosClimada
+    ? RP_ORDER.filter((rp) => dadosClimada.resultados_por_rp[rp]).map((rp) => {
+        const r = dadosClimada.resultados_por_rp[rp]
+        const total =
+          (r.empresas?.dano_fisico_total_brl ?? 0) +
+          (r.educacao?.dano_fisico_total_brl ?? 0) +
+          (r.saude?.dano_fisico_total_brl ?? 0)
+        return { rp, total }
+      })
+    : []
+  const climadaRp200 =
+    climadaRps.find((x) => x.rp === "RP200")?.total ?? undefined
+  const climadaEai = dadosClimada?.eai_anual_esperado?.total
+  const climada2050 = dadosClimada?.projecao_2050?.total?.risco_2050_brl
+  const melhorMedida = dadosMedidas["Porto Alegre"]?.medidas?.[0]
 
   const linkMunicipio = (mun: string, cen: string) => (
     <Link
@@ -541,6 +562,104 @@ export function VisaoGeralDanos({ tipo }: { tipo: TipoDanos }) {
             ]}
           />
         </Section>
+
+        {tipo === "fisicos" && dadosClimada && (
+          <Section
+            id="climada"
+            num="5"
+            title="Modelagem de Risco Físico — CLIMADA (Porto Alegre)"
+          >
+            <p className="mb-4">
+              Dano físico estimado por período de retorno (RP10–RP500), Risco
+              Anual Esperado (EAI), projeção climática 2050 e análise de
+              custo-benefício de medidas de adaptação — exclusivo para Porto
+              Alegre.
+            </p>
+            <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="rounded-2xl border border-[#055071] bg-gradient-to-br from-[#055071] to-[#0a6e9a] px-5 py-4 text-white shadow-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-black tracking-wider text-sky-100 uppercase">
+                  <Waves size={14} strokeWidth={2.5} aria-hidden />
+                  EAI Anual Esperado
+                </p>
+                <p className="mt-2 text-2xl leading-none font-black">
+                  {climadaEai !== undefined ? `${fmtBRL(climadaEai)}/ano` : "—"}
+                </p>
+                <p className="mt-1.5 text-[11px] text-sky-100/85">
+                  empresas, educação e saúde (CLIMADA)
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#b3cdd8]/70 bg-white px-5 py-4 shadow-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-black tracking-wider text-[#2f6a83] uppercase">
+                  <Sigma size={14} strokeWidth={2.5} aria-hidden />
+                  Evento RP200 (âncora 2024)
+                </p>
+                <p className="mt-2 text-2xl leading-none font-black text-slate-800">
+                  {climadaRp200 !== undefined ? fmtBRL(climadaRp200) : "—"}
+                </p>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  0,5% de probabilidade anual
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#b3cdd8]/70 bg-white px-5 py-4 shadow-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-black tracking-wider text-[#2f6a83] uppercase">
+                  <TrendingUp size={14} strokeWidth={2.5} aria-hidden />
+                  Projeção de Risco 2050
+                </p>
+                <p className="mt-2 text-2xl leading-none font-black text-slate-800">
+                  {climada2050 !== undefined
+                    ? `${fmtBRL(climada2050)}/ano`
+                    : "—"}
+                </p>
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  clima + crescimento econômico (2%/ano)
+                </p>
+              </div>
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 px-5 py-4 shadow-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-black tracking-wider text-emerald-800 uppercase">
+                  <ShieldCheck size={14} strokeWidth={2.5} aria-hidden />
+                  Maior Medida de Adaptação
+                </p>
+                <p className="mt-2 text-2xl leading-none font-black text-emerald-700">
+                  {melhorMedida
+                    ? `−${melhorMedida.pct_evitado.toFixed(1).replace(".", ",")}% EAI`
+                    : "—"}
+                </p>
+                <p className="mt-1.5 text-[11px] text-emerald-900/80">
+                  {melhorMedida
+                    ? `${melhorMedida.nome}${melhorMedida.custo_beneficio?.bc ? ` · B/C ${melhorMedida.custo_beneficio.bc.toFixed(2).replace(".", ",")}` : ""}`
+                    : "análise de custo-benefício"}
+                </p>
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <BarrasHorizontais
+                titulo="Dano físico estimado por Período de Retorno — Porto Alegre (CLIMADA)"
+                cor="#055071"
+                itens={climadaRps.map(({ rp, total }) => ({
+                  rotulo: `${rp} (${RP_ANOS[rp]} anos)`,
+                  valor: total,
+                  texto: fmtBRL(total),
+                  href: `/danos-fisicos?mun=Porto+Alegre&visao=rp&rp=${rp}`,
+                }))}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#b3cdd8]/70 bg-white px-5 py-4 shadow-xs">
+              <p className="text-xs text-slate-600">
+                Consulte a decomposição por setor, tabela completa de RPs,
+                projeção 2050 e custo-benefício das 6 medidas de adaptação.
+              </p>
+              <Link
+                href="/danos-fisicos?mun=Porto+Alegre&visao=rp"
+                className="active-press hover-lift inline-flex items-center gap-2 rounded-full bg-[#055071] px-5 py-2.5 text-xs font-bold text-white shadow-sm"
+              >
+                Abrir CLIMADA (Porto Alegre)
+                <ArrowRight size={14} strokeWidth={2.5} />
+              </Link>
+            </div>
+          </Section>
+        )}
       </main>
     </div>
   )
