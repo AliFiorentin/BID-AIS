@@ -148,6 +148,7 @@ export function useDanosContext({
     const mun = clim ? munClimada : munPerdas
     def("mun", mun !== "Porto Alegre", mun)
     def("visao", clim && visao !== "cenario", visao)
+    def("rp", clim && visao === "rp" && rp !== "RP200", rp)
     def("visaoPerdas", !clim && visaoPerdas !== "cenario", visaoPerdas)
     def("cota", cota !== "29.45", cota)
     const qs = p.toString()

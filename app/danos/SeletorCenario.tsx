@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Check } from "lucide-react"
 import { CENARIOS_CONFIG, COTAS_CENARIO } from "@/lib/constants"
-import { linkDetalhe, type TipoDanos } from "@/lib/geo-utils"
+import { CLIMADA_RP_OPCAO, linkDetalhe, type TipoDanos } from "@/lib/geo-utils"
 import { MUN_COLORS } from "./helpers"
 
 const CENARIO_INICIAL = "Cenário ADA"
@@ -17,11 +17,14 @@ export type OpcaoMunicipio = {
 }
 
 /** O que dá para abrir num município: "por cenário" mostra todos de uma vez. */
-function opcoesDe(municipio: string) {
+function opcoesDe(tipo: TipoDanos, municipio: string) {
   return [
     { valor: CENARIO_INICIAL, rotulo: "Todos os cenários" },
     ...(CENARIOS_CONFIG[municipio]?.includes(COTAS_CENARIO)
       ? [{ valor: COTAS_CENARIO, rotulo: "Por cota do rio" }]
+      : []),
+    ...(tipo === "fisicos" && municipio === "Porto Alegre"
+      ? [{ valor: CLIMADA_RP_OPCAO, rotulo: "CLIMADA (RP)" }]
       : []),
   ]
 }
@@ -103,7 +106,7 @@ export function SeletorCenario({
               role="group"
               aria-label="Visão"
             >
-              {opcoesDe(municipio).map((o) => (
+              {opcoesDe(tipo, municipio).map((o) => (
                 <button
                   key={o.valor}
                   type="button"

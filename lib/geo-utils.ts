@@ -3,6 +3,8 @@ import { COTAS_CENARIO, STAFF_COLS } from "./constants"
 
 export type TipoDanos = "perdas" | "fisicos"
 
+export const CLIMADA_RP_OPCAO = "__CLIMADA_RP__"
+
 // Link do Painel para uma página de danos: a do município escolhido ou, na Visão
 // Geral, a visão geral daquele tipo (/perdas ou /danos).
 export const paginaDanos = (base: string, municipio: string) =>
@@ -12,8 +14,8 @@ export const paginaDanos = (base: string, municipio: string) =>
       : "/danos"
     : `${base}?mun=${encodeURIComponent(municipio)}`
 
-// Página detalhada de um município. "Todas as cotas" abre a visão por cota; os demais
-// abrem "por cenário", que mostra todos de uma vez (por isso o link leva só o município).
+// Página detalhada de um município. "Todas as cotas" abre a visão por cota; CLIMADA_RP_OPCAO
+// abre a modelagem CLIMADA por período de retorno; os demais abrem "por cenário".
 export const linkDetalhe = (
   tipo: TipoDanos,
   municipio: string,
@@ -22,6 +24,7 @@ export const linkDetalhe = (
   const perdas = tipo === "perdas"
   const q = new URLSearchParams({ mun: municipio })
   if (cenario === COTAS_CENARIO) q.set(perdas ? "visaoPerdas" : "visao", "cota")
+  else if (!perdas && cenario === CLIMADA_RP_OPCAO) q.set("visao", "rp")
   return `${perdas ? "/perdas-operacionais" : "/danos-fisicos"}?${q}`
 }
 
