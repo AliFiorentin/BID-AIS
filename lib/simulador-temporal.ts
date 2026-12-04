@@ -43,6 +43,7 @@ export interface PontoAbatimentoP5 {
   evento: string
   tr: number
   cota_base_m: number
+  cota_p5_m?: number
   reducao_m: number
 }
 
@@ -165,6 +166,8 @@ export interface EventoSimulado {
   pctEvitado: number | null
   evitadoTotalmente: boolean
   galgouDique: boolean
+  /** Em métricas de estoque (Exposição Física / Residências), indica cheia menor de um ano com múltiplos eventos */
+  secundarioNoAno?: boolean
 }
 
 export interface PontoAnualSimulado {
@@ -421,8 +424,10 @@ export function interpolarCurva(
 }
 
 /**
- * Estima a redução de cota Δh (m) para uma cota base `h` num cenário do Relatório P5
- * via interpolação linear por partes nos 4 eventos calibrados no P5 (Caps. 7 e 8).
+ * Estima a redução de cota Δh (m) para uma cota base `h` num cenário do Relatório P5,
+ * garantindo monotonicidade hidrodinâmica estrita da cota pós-intervenção
+ * `h_int(h) = h - Δh(h)` (`dh_int/dh >= 0`, de modo que uma cheia natural maior jamais
+ * produza nível pós-intervenção inferior ao de uma cheia menor).
  */
 export function abatimentoCenarioP5(
   hBase: number,
@@ -438,26 +443,33 @@ export function abatimentoCenarioP5(
 
   const pts = [...pontosRaw].sort((a, b) => a.cota_base_m - b.cota_base_m)
 
-  const pisoAtencao = Math.min(serie.cota_atencao_m * 0.85, pts[0].cota_base_m - 0.5)
+  // Rampa inicial com inclinação dΔh/dh <= 0,55 para assegurar dh_int/dh >= 0,45
+  const rampaMin = pts[0].cota_base_m - Math.max(0.5, pts[0].reducao_m / 0.55)
+  const pisoAtencao = Math.max(0, Math.min(serie.cota_atencao_m * 0.85, rampaMin))
   if (hBase <= pisoAtencao) return 0
-  if (hBase <= pts[0].cota_base_m) {
-    const w = (hBase - pisoAtencao) / Math.max(0.01, pts[0].cota_base_m - pisoAtencao)
-    return Math.max(0, pts[0].reducao_m * w)
-  }
-  if (hBase >= pts[pts.length - 1].cota_base_m) {
-    return Math.max(0, pts[pts.length - 1].reducao_m)
-  }
 
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i]
-    const b = pts[i + 1]
-    if (hBase >= a.cota_base_m && hBase <= b.cota_base_m) {
-      const span = b.cota_base_m - a.cota_base_m
-      const w = span > 0 ? (hBase - a.cota_base_m) / span : 0
-      return Math.max(0, a.reducao_m + w * (b.reducao_m - a.reducao_m))
+  // Nós estritamente crescentes em x e não-decrescentes em y = h_int(x)
+  const xs: number[] = [pisoAtencao]
+  const ys: number[] = [pisoAtencao]
+  for (const p of pts) {
+    const x = p.cota_base_m
+    const yRaw = Math.max(0, x - Math.max(0, p.reducao_m))
+    if (x <= xs[xs.length - 1] + 1e-4) {
+      ys[ys.length - 1] = Math.max(ys[ys.length - 1], yRaw)
+    } else {
+      xs.push(x)
+      ys.push(Math.max(ys[ys.length - 1], yRaw))
     }
   }
-  return Math.max(0, pts[pts.length - 1].reducao_m)
+
+  const xMax = xs[xs.length - 1]
+  const yMax = ys[ys.length - 1]
+  if (hBase >= xMax) {
+    return Math.max(0, xMax - yMax)
+  }
+
+  const hInt = avaliarPchipMonotonico(xs, ys, hBase)
+  return Math.max(0, hBase - hInt)
 }
 
 function extratorMetrica(metrica: MetricaId): (p: PontoCurvaCota) => number {
@@ -570,6 +582,7 @@ export function simularSerieHistorica(
     return true
   })
 
+  const ehEstoque = params.metrica === "fisico" || params.metrica === "residencias"
   const eventosSimulados: EventoSimulado[] = []
   const danoAnualBase = new Map<number, number>()
   const danoAnualInt = new Map<number, number>()
@@ -608,12 +621,42 @@ export function simularSerieHistorica(
       pctEvitado,
       evitadoTotalmente: rBase.dano > 0 && rInt.dano <= 0,
       galgouDique: rInt.galgouDique,
+      secundarioNoAno: false,
     })
 
-    danoAnualBase.set(ev.ano, (danoAnualBase.get(ev.ano) ?? 0) + rBase.dano)
-    danoAnualInt.set(ev.ano, (danoAnualInt.get(ev.ano) ?? 0) + rInt.dano)
+    if (ehEstoque) {
+      // Estoque patrimonial / habitacional: usa o máximo anual para não duplicar o mesmo ativo atingido duas vezes no mesmo ano
+      danoAnualBase.set(ev.ano, Math.max(danoAnualBase.get(ev.ano) ?? 0, rBase.dano))
+      danoAnualInt.set(ev.ano, Math.max(danoAnualInt.get(ev.ano) ?? 0, rInt.dano))
+    } else {
+      // Fluxo econômico (DaLA): soma todas as paralisações independentes ocorridas no ano
+      danoAnualBase.set(ev.ano, (danoAnualBase.get(ev.ano) ?? 0) + rBase.dano)
+      danoAnualInt.set(ev.ano, (danoAnualInt.get(ev.ano) ?? 0) + rInt.dano)
+    }
     if (rBase.dano > 0) contAnualBase.set(ev.ano, (contAnualBase.get(ev.ano) ?? 0) + 1)
     if (rInt.dano > 0) contAnualInt.set(ev.ano, (contAnualInt.get(ev.ano) ?? 0) + 1)
+  }
+
+  if (ehEstoque) {
+    // Marca os eventos secundários de cada ano (quando houve >1 cheia no ano)
+    const maiorIdxPorAno = new Map<number, number>()
+    eventosSimulados.forEach((item, idx) => {
+      const ano = item.evento.ano
+      const prevIdx = maiorIdxPorAno.get(ano)
+      if (
+        prevIdx === undefined ||
+        item.danoBase > eventosSimulados[prevIdx].danoBase ||
+        (item.danoBase === eventosSimulados[prevIdx].danoBase &&
+          item.cotaBase > eventosSimulados[prevIdx].cotaBase)
+      ) {
+        maiorIdxPorAno.set(ano, idx)
+      }
+    })
+    eventosSimulados.forEach((item, idx) => {
+      if ((contAnualBase.get(item.evento.ano) ?? 0) > 1 && maiorIdxPorAno.get(item.evento.ano) !== idx) {
+        item.secundarioNoAno = true
+      }
+    })
   }
 
   const temCen = (id: "cen1" | "cen2" | "cen3" | "cen4" | "cen5") =>
