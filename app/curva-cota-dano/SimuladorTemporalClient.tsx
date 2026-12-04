@@ -98,19 +98,19 @@ const METRICAS_META: Record<
     rotuloCurto: "Perdas DaLA",
     rotulo: () => "Perdas Operacionais (DaLA)",
     aviso: () =>
-      "Integra o fluxo diário real do cotagrama acima do limiar somado à recuperação pós-vazante proporcional à severidade do pico (ou duração fixa DaLA de 30/45/60d), a partir das curvas por cota de cada município.",
+      "Avalia o fluxo econômico DaLA (padrão 60 dias efetivos alinhado à Tabela 9.26 do P5, ou integração diária real pelo cotagrama em Parâmetros), somando todas as paralisações ocorridas em cada ano.",
   },
   fisico: {
     rotuloCurto: "Exposição Física",
     rotulo: () => "Exposição Física (Teto Patrimonial)",
     aviso: (m) =>
-      `Em ${m}, representa o valor de reposição exposto (teto patrimonial) sob a mancha por cota no pico de cada evento (comportamento histerético, sem curva CLIMADA). Não se soma às perdas operacionais.`,
+      `Em ${m}, mede o valor de reposição exposto (teto patrimonial sob a mancha, sem curva CLIMADA), adotando o máximo anual em anos com múltiplas cheias para evitar dupla contagem de estoque. Não se soma às perdas operacionais.`,
   },
   residencias: {
     rotuloCurto: "Residências",
     rotulo: () => "Residências (CNEFE + CEPAL)",
     aviso: () =>
-      "Domicílios CNEFE atingidos no pico do evento multiplicados pelo dano unitário médio municipal da CEPAL (estrutura + bens), a partir das curvas por cota. Não se soma aos demais setores.",
+      "Domicílios CNEFE atingidos no pico multiplicados pelo dano unitário médio municipal da CEPAL (estrutura + bens), adotando o máximo anual para não duplicar o estoque residencial em anos com mais de uma cheia.",
   },
 }
 
@@ -128,9 +128,9 @@ export default function SimuladorTemporalClient() {
 
   const [modoLimiar, setModoLimiar] = useState<ModoLimiar>("inundacao")
   const [metodoInterpolacao, setMetodoInterpolacao] = useState<MetodoInterpolacao>("pchip")
-  const [descontarBaseMinima, setDescontarBaseMinima] = useState<boolean>(false)
+  const [descontarBaseMinima, setDescontarBaseMinima] = useState<boolean>(true)
   const [incluirReconstruidos, setIncluirReconstruidos] = useState<boolean>(true)
-  const [modoDuracao, setModoDuracao] = useState<ModoDuracao>("real_cotagrama")
+  const [modoDuracao, setModoDuracao] = useState<ModoDuracao>("fixo_dala")
   const [diasFixosDala, setDiasFixosDala] = useState<number>(60)
   const [fatorRecuperacao, setFatorRecuperacao] = useState<number>(1.0)
 
@@ -1676,6 +1676,14 @@ export default function SimuladorTemporalClient() {
                               EVITADA
                             </span>
                           )}
+                          {e.secundarioNoAno && (
+                            <span
+                              title="2ª cheia do mesmo ano civil: em métricas de estoque (Exposição Física e Residências), apenas a maior cheia do ano compõe o acumulado anual para evitar dupla contagem patrimonial."
+                              className="ml-1.5 cursor-help rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-500"
+                            >
+                              2ª no ano
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums">{fmtM(e.cotaBase)}</td>
                         <td className="px-3 py-2 text-right tabular-nums text-emerald-800">
@@ -1800,10 +1808,14 @@ export default function SimuladorTemporalClient() {
                           </td>
                           <td className="px-2.5 py-1.5 text-slate-600 tabular-nums">
                             {pts
-                              .map(
-                                (p) =>
-                                  `${p.evento} (${fmtM(p.cota_base_m)}, TR ${p.tr}a → −${fmtM(p.reducao_m)})`
-                              )
+                              .map((p) => {
+                                const p5Info =
+                                  p.cota_p5_m !== undefined &&
+                                  Math.abs(p.cota_p5_m - p.cota_base_m) > 0.03
+                                    ? ` [HEC-RAS: ${fmtM(p.cota_p5_m)}]`
+                                    : ""
+                                return `${p.evento} (régua ${fmtM(p.cota_base_m)}${p5Info}, TR ${p.tr}a → −${fmtM(p.reducao_m)})`
+                              })
                               .join("  ·  ")}
                           </td>
                         </tr>
@@ -1811,6 +1823,13 @@ export default function SimuladorTemporalClient() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 text-[11px] leading-relaxed text-slate-700">
+                <strong className="text-amber-900">Premissas e alcance metodológico:</strong>{" "}
+                (1) Em <em>Exposição Física</em>, os valores representam o teto patrimonial sob a mancha (100% do valor de reposição dos ativos atingidos, sem curva profundidade × vulnerabilidade).{" "}
+                (2) Os rasters por cota de Porto Alegre pressupõem o sistema de diques/muro operante (atingindo principalmente Ilhas e Zona Sul), de modo que não reproduzem o galgamento/falha de bombas do Cenário ADA de maio/2024; em Eldorado do Sul e Rio Grande, áreas a oeste/rurais fora da grade do raster não entram na contagem.{" "}
+                (3) Os abatimentos P5 são ancorados na cota observada de cada evento na régua da ANA com interpolação PCHIP estritamente monotônica em <code>h_int(h)</code>, aproximando em 1D respostas hidrodinâmicas que na realidade também dependem da distribuição espacial da chuva entre sub-bacias.
               </div>
             </div>
           )}
